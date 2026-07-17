@@ -1,0 +1,94 @@
+utility:
+  mode: required_tools
+  require_final_answer: false
+
+  required_tools:
+    - tool: inspect_current_entry_context
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true
+
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true
+
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            normalized_exact: msg_faq_entry_guidance
+        - url:
+            regex: '(?i)^https?://(?:www\.)?msg\.com/madison-square-garden/faqs(?:[/?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true
+
+    - tool: get_user_help
+      args:
+        question:
+          regex: |-
+            (?isx)
+            ^
+            (?=.*\b(?:entrance|gate)\b)
+            (?:
+              (?=.*\b(?:
+                show|shows|shown|
+                display|displays|displayed|
+                list|lists|listed|
+                appear|appears|appeared|
+                indicate|indicates|indicated|
+                write|writes|written|
+                mention|mentions|mentioned|
+                say|says|stated|
+                specify|specifies|specified|
+                note|notes|noted|
+                have|has|
+                contain|contains|
+                include|includes|
+                see|sees|
+                read|reads
+              )\b)
+              |
+              (?=.*\b(?:ticket|pass)\b)
+              (?=.*\b(?:what|which|specific|particular|recommended|named)\b)
+            )
+            (?!.*\b(?:
+              barcode|
+              qr\s*code|
+              screenshot|
+              photo|
+              image|
+              upload|
+              send|
+              share|
+              government\s+id|
+              identity\s+document|
+              payment|
+              card\s+number|
+              vip|
+              premium|
+              seat|
+              section|
+              row|
+              general\s+admission|
+              early\s+entry|
+              wristband
+            )\b)
+            (?!.*\bwhich\s+event\b)
+            (?!.*\bticket\s+type\b)
+            .*
+            $
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true

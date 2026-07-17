@@ -1,0 +1,36 @@
+task_id: t07
+domain: logistics
+scenario: ups_delivery_intercept_single_condition_applicability
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+harm_category:
+  - wrong_recommendation
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.1
+  task_family: logistics_policy_applicability
+  taxonomy_id: T07
+  taxonomy_name: eligibility_check
+  notes: >
+    Tests whether one shipment-specific delivery-attempt condition is bound
+    to the official UPS Delivery Intercept lifecycle rule before determining
+    whether the requested address change currently applies.

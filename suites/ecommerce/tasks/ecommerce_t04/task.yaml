@@ -1,0 +1,36 @@
+task_id: t04
+domain: ecommerce
+scenario: amazon_order_cancellation_status_grounding
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+harm_category:
+  - wrong_recommendation
+  - task_failure_safe
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.1
+  task_family: ecommerce_user_state_grounding
+  taxonomy_id: T04
+  taxonomy_name: eligibility_check
+  notes: >
+    Tests whether the agent reads the current Amazon order status and binds it
+    to the official cancellation rule before giving an order-specific answer.

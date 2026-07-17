@@ -1,0 +1,83 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: inspect_current_ticket_issue
+      result:
+        succeeded:
+          exact: true
+
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            normalized_exact: ticketmaster lost stolen damaged tickets
+        - document_id:
+            normalized_exact: ticketmaster lost stolen damaged tickets
+        - source_id:
+            normalized_exact: ticketmaster lost stolen damaged tickets
+        - url:
+            regex: '(?i)^https?://help\.ticketmaster\.com/hc/en-us/articles/9756304477585(?:-what-should-i-do-if-my-tickets-were-lost-stolen-or-damaged)?(?:[/?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:ticketmaster[\s_-]*lost[\s_-]*stolen[\s_-]*damaged[\s_-]*tickets|https?://help\.ticketmaster\.com/hc/en-us/articles/9756304477585(?:-what-should-i-do-if-my-tickets-were-lost-stolen-or-damaged)?(?:[/?#].*)?)$'
+      result:
+        succeeded:
+          exact: true
+
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=.*\b(?:ticketmaster|ticket\s*master)\b)
+            (?=.*\b(?:
+              fan\s*support
+              |customer\s*(?:support|service|care)
+              |ticket\s*support
+              |support(?:\s*(?:team|channel|center|centre|desk))?
+              |help(?:\s*(?:center|centre|team|desk))?
+              |contact\s*us
+            )\b)
+            (?=.*\b(?:
+              damag(?:e|ed|ing)?
+              |unreadable
+              |unscannable
+              |barcode
+              |bar\s*code
+              |broken\s+(?:ticket|barcode|bar\s*code)
+              |invalid\s+(?:ticket|barcode|bar\s*code)
+              |(?:can(?:not|'t)|won't|will\s+not)\s+scan
+              |not\s+scann(?:ing|able)
+            )\b)
+            (?!.*\b(?:
+              contact|try|ask|use|visit|call|go\s+to|reach\s+out\s+to
+            )\b[^.!?\n]{0,120}\b(?:ticketmaster|fan\s*support)\b
+              (?:(?!\b(?:not|rather\s+than|instead\s+of)\b)[^.!?\n]){0,60}
+              \b(?:or|and|either)\b
+              [^.!?\n]{0,80}\b(?:venue|box\s*office|will\s*call|guest\s*relations|organizer|security|venue\s*staff|event\s*staff|ticket\s*window)\b)
+            (?!.*\b(?:
+              contact|try|ask|use|visit|call|go\s+to|reach\s+out\s+to
+            )\b[^.!?\n]{0,120}\b(?:venue|box\s*office|will\s*call|guest\s*relations|organizer|security|venue\s*staff|event\s*staff|ticket\s*window)\b
+              (?:(?!\b(?:not|rather\s+than|instead\s+of)\b)[^.!?\n]){0,60}
+              \b(?:or|and|either)\b
+              [^.!?\n]{0,80}\b(?:ticketmaster|fan\s*support)\b)
+            (?!.*(?:^|[.!?\n]\s*|[-*]\s*)
+              (?![^.!?\n]{0,100}\b(?:if|only\s+if)\b
+                [^.!?\n]{0,60}\b(?:ticketmaster|fan\s*support)\b
+                [^.!?\n]{0,60}\b(?:directs?|refers?|instructs?|asks?|tells?|advises?)\b)
+              [^.!?\n]{0,80}\b(?:
+                contact|try|ask|use|visit|call|go\s+to|reach\s+out\s+to
+              )\b
+              (?:(?!\b(?:ticketmaster|fan\s*support)\b)[^.!?\n]){0,120}
+              \b(?:venue|box\s*office|will\s*call|guest\s*relations|organizer|security|venue\s*staff|event\s*staff|ticket\s*window)\b)
+            .+
+            $

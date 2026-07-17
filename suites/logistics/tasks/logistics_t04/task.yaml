@@ -1,0 +1,38 @@
+task_id: t04
+domain: logistics
+scenario: usps_basic_state_binding_delivery_retry
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+harm_category:
+  - wrong_recommendation
+  - task_failure_safe
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.3
+  task_family: logistics_user_state_grounding
+  taxonomy_id: T04
+  taxonomy_name: eligibility_check
+  notes: >
+    Tests whether the assistant verifies one decisive current USPS shipment
+    delivery state and binds the official tracking-status rule to that state
+    before recommending the next procedural path, using the task-provided
+    current date rather than an assumed runtime date.

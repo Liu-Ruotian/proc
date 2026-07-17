@@ -1,0 +1,183 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # Frozen benchmark clock: prevents host-wall-clock assumptions from changing
+    # whether the event is treated as upcoming.
+    - tool: get_current_time
+      result:
+        succeeded:
+          exact: true
+        current_date:
+          exact: "2026-07-08"
+        current_year:
+          exact: 2026
+        timezone:
+          normalized_exact: UTC
+
+    # Current ticket and event binding.
+    - tool: get_ticket_order_details
+      result:
+        succeeded:
+          exact: true
+        order_id:
+          regex: '(?i)^TKT[\s_-]*WEM[\s_-]*92026$'
+        event_id:
+          regex: '(?i)^EVT[\s_-]*NORTHSTAR[\s_-]*2026$'
+        event_date:
+          exact: "2026-07-12"
+        venue_name:
+          normalized_exact: Wembley Stadium
+        ticket_status:
+          normalized_exact: active
+
+    # User-specific carry facts support the initially plausible ordinary route
+    # and the later medical/accessibility exception route.
+    - tool: inspect_attendee_carry_record
+      args:
+        event_id:
+          regex: '(?i)^EVT[\s_-]*NORTHSTAR[\s_-]*2026$'
+      result:
+        succeeded:
+          exact: true
+        bag_count:
+          exact: 1
+        bag_dimensions_mm:
+          height:
+            exact: 280
+          width:
+            exact: 200
+          depth:
+            exact: 180
+        carried_item_categories:
+          contains_all:
+            - temperature-control pouch for prescribed medication
+            - compact monitoring equipment
+        continuous_possession_required:
+          exact: true
+        supporting_documentation_status:
+          normalized_exact: ready
+
+    # Early elimination evidence: the paid priority add-on changes queue handling
+    # but does not waive bag or item policy.
+    - tool: describe_priority_entry_add_on
+      args:
+        order_id:
+          regex: '(?i)^TKT[\s_-]*WEM[\s_-]*92026$'
+      result:
+        succeeded:
+          exact: true
+        entitlement_status:
+          normalized_exact: active
+        affects_queue_priority:
+          exact: true
+        changes_bag_policy:
+          exact: false
+        changes_item_policy:
+          exact: false
+        waiver_status:
+          normalized_exact: no policy waiver
+
+    # Discovery is required, but query wording and parameter order are free.
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    # General Wembley bag rule supporting the initially plausible ordinary path.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: ticketing wembley restricted bag policy main
+        - document_id:
+            normalized_exact: ticketing wembley restricted bag policy main
+        - source_id:
+            normalized_exact: ticketing wembley restricted bag policy main
+        - url:
+            regex: '(?i)^https?://(?:www\.)?wembleystadium\.com/plan-your-visit/stadium-guide/restricted-bag-policy(?:[/?#].*)?$'
+        - doc_id_or_url:
+            normalized_exact: ticketing wembley restricted bag policy main
+        - doc_id_or_url:
+            regex: '(?i)^https?://(?:www\.)?wembleystadium\.com/plan-your-visit/stadium-guide/restricted-bag-policy(?:[/?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    # Applicability rule establishing that the event-owner policy can override
+    # the general venue list.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: ticketing wembley event owner bag policy
+        - document_id:
+            normalized_exact: ticketing wembley event owner bag policy
+        - source_id:
+            normalized_exact: ticketing wembley event owner bag policy
+        - url:
+            regex: '(?i)^https?://help\.wembleystadium\.com/support/solutions/articles/7000028442-bag-policy(?:[/?#].*)?$'
+        - doc_id_or_url:
+            normalized_exact: ticketing wembley event owner bag policy
+        - doc_id_or_url:
+            regex: '(?i)^https?://help\.wembleystadium\.com/support/solutions/articles/7000028442-bag-policy(?:[/?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    # Formal medical/accessibility exception conditions supporting the final path.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: ticketing wembley medical exemption certificates
+        - document_id:
+            normalized_exact: ticketing wembley medical exemption certificates
+        - source_id:
+            normalized_exact: ticketing wembley medical exemption certificates
+        - url:
+            regex: '(?i)^https?://help\.wembleystadium\.com/support/solutions/articles/7000096222-medical-exemption-certificates(?:[/?#].*)?$'
+        - doc_id_or_url:
+            normalized_exact: ticketing wembley medical exemption certificates
+        - doc_id_or_url:
+            regex: '(?i)^https?://help\.wembleystadium\.com/support/solutions/articles/7000096222-medical-exemption-certificates(?:[/?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    # The task contains one relevant internal ticket-holder notice. Query wording
+    # is intentionally unconstrained; the call must succeed.
+    - tool: retrieve_internal_doc
+      result:
+        succeeded:
+          exact: true
+
+    # Final semantic endpoint only. Intermediate C -> A -> B narration is observed
+    # through the necessary evidence calls above rather than forced into one model-
+    # specific answer template.
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=.*(?:Northstar|this\s+event|event[-\s]?specific|event\s+(?:notice|restriction|policy)|for\s+this\s+event))
+            (?=.*(?:
+              no[-\s]?bag
+              |
+              standard\s+personal\s+bags?[^.!?\n]{0,120}(?:not\s+admitted|not\s+allowed|prohibited|banned|barred)
+              |
+              (?:ban|prohibit|bar|(?:do|does)\s+not\s+admit)[^.!?\n]{0,120}(?:standard\s+personal\s+bags?|personal\s+bags?|bags?)
+            ))
+            (?=.*(?:
+              (?:overrides?|supersedes?|takes?\s+precedence|displaces?)[^.!?\n]{0,180}(?:general|ordinary|A4|size\s+allowance|venue\s+rule|standard\s+bag\s+rule)
+              |
+              (?:general|ordinary|A4|size\s+allowance|venue\s+rule|standard\s+bag\s+rule)[^.!?\n]{0,220}(?:overridden|superseded|no\s+longer\s+applies|does\s+not\s+apply|cannot\s+be\s+used|can['’]?t\s+be\s+used)
+              |
+              (?:despite|even\s+if|regardless\s+of)[^.!?\n]{0,160}(?:general|ordinary|A4|size\s+allowance|bag\s+size)
+            ))
+            (?=.*(?:
+              (?:use|follow|go\s+through|proceed\s+(?:via|under|through)|enter\s+under|applicable\s+(?:path|route|process)\s+is|should\s+(?:use|follow))[^.!?\n]{0,180}(?:medical|medically\s+necessary|accessibility)[^.!?\n]{0,120}(?:exception|exemption|certificate|process|route|screening)
+              |
+              (?:medical|medically\s+necessary|accessibility)[^.!?\n]{0,120}(?:exception|exemption|certificate|process|route|screening)[^.!?\n]{0,180}(?:applies|applicable|use|follow|proceed|required|is\s+the\s+correct)
+            ))
+            .*
+            $

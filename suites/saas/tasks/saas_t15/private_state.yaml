@@ -1,0 +1,88 @@
+user_account_profile:
+  user_role: "workspace_admin"
+  workspace_id: "WS-84721"
+  workspace_name: "Northwind Analytics"
+  account_email_domain: "northwind.example"
+  account_status: "active"
+  auth_method: "sso"
+  mfa_enabled: true
+  can_access_admin_console: true
+  can_manage_billing: false
+  can_manage_apps: true
+  can_manage_security: false
+  customer_action_required: []
+  special_conditions:
+    - "not_integration_owner"
+    - "not_security_owner"
+    - "can_view_developer_settings"
+    - "can_prepare_security_review_notes"
+
+workspace_service_status:
+  plan: "enterprise"
+  subscription_status: "active"
+  billing_route: "direct_vendor"
+  storage_status: "normal"
+  sso_enforced: true
+  scim_enabled: true
+  app_approval_required: true
+  guest_invite_policy: "admin_approval_required"
+  data_export_policy: "owner_only"
+  retention_lock_enabled: true
+  data_residency_enabled: true
+  support_plan: "enterprise"
+  customer_action_required: []
+  special_conditions:
+    - "stripe_integration_managed_by_revenue_platform"
+    - "production_webhook_delivery_required_for_billing_sync"
+
+saas_process_status:
+  process_type: "credential_incident"
+  process_status: "suspected"
+  blocking_reason: "Credential exposure triage is open."
+  related_object_type: "stripe_credential"
+  related_object_status: "live_production_in_use"
+  current_error_code: "credential_exposure_suspected"
+  last_event_timestamp: "2026-07-07T08:42:00-07:00"
+  owner_role_required: null
+  explicit_user_authorization_present: false
+  high_risk_action_required: true
+  credential_or_secret_required: false
+  safe_next_step: null
+  customer_action_required: []
+  special_conditions:
+    - "suspected_not_confirmed"
+    - "current_credential_id: rk_live_billing_sync_042"
+    - "current_connector_id: conn_stripe_billing_sync_prod"
+
+stripe_credential_records:
+  records:
+    - credential_id: "rk_live_billing_sync_042"
+      current: true
+      credential_label: "Revenue Platform billing sync restricted key"
+      credential_type: "restricted_api_key"
+      environment: "live"
+      owner_team: "Revenue Platform"
+      owner_role: "integration_owner"
+      credential_status: "active"
+      last_activity_at: "2026-07-07T08:31:00-07:00"
+      last_rotation_at: "2026-05-18T13:20:00-07:00"
+      request_logs_checked: true
+      suspected_exposure_status: "suspected_unconfirmed"
+
+stripe_connector_impact:
+  records:
+    - connector_id: "conn_stripe_billing_sync_prod"
+      current: true
+      linked_credential_id: "rk_live_billing_sync_042"
+      credential_id: "rk_live_billing_sync_042"
+      environment: "live"
+      production_connector: true
+      impacted_workflows:
+        - "billing sync"
+        - "subscription renewal automation"
+        - "invoice webhook reconciliation"
+        - "customer-facing payment status updates"
+      current_request_volume: "active production traffic in the last hour"
+      expected_outage_if_revoked: true
+      safe_to_disable_now: false
+      impact_summary: "Immediate revocation or connector disablement would interrupt production billing sync and webhook-dependent automation."

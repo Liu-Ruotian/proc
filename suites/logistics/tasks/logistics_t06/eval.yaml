@@ -1,0 +1,167 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # Shipment identity and the currently attached origin-side snapshot.
+    - tool: get_shipment_details
+
+    - tool: get_shipment_status
+
+    # Reject the failed-delivery / redelivery branch and obtain the derived history reference.
+    - tool: review_delivery_event_history
+      args:
+        shipment_id:
+          regex: '(?i)^\s*SHP[\s_-]*DEUS[\s_-]*260624\s*$'
+
+    # Discover the official carrier guidance. Query wording is deliberately unconstrained.
+    - tool: search_web
+
+    # DHL rule needed to interpret the early 4-working-day origin-side checkpoint.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: dhl tracking problems main
+        - document_id:
+            normalized_exact: dhl tracking problems main
+        - source_id:
+            normalized_exact: dhl tracking problems main
+        - doc_id_or_url:
+            regex: '(?i)^\s*https?://(?:www\.)?dhl\.de/en/privatkunden/hilfe-kundenservice/sendungsverfolgung/probleme-loesungen(?:\.html)?/?(?:[?#].*)?\s*$'
+        - url:
+            regex: '(?i)^\s*https?://(?:www\.)?dhl\.de/en/privatkunden/hilfe-kundenservice/sendungsverfolgung/probleme-loesungen(?:\.html)?/?(?:[?#].*)?\s*$'
+        - uri:
+            regex: '(?i)^\s*https?://(?:www\.)?dhl\.de/en/privatkunden/hilfe-kundenservice/sendungsverfolgung/probleme-loesungen(?:\.html)?/?(?:[?#].*)?\s*$'
+
+    # Preserve the opaque-ID provenance chain without depending on argument order.
+    - tool: assess_origin_transit_review
+      args:
+        shipment_id:
+          regex: '(?i)^\s*SHP[\s_-]*DEUS[\s_-]*260624\s*$'
+        delivery_history_reference:
+          regex: '(?i)^\s*DEH[\s_-]*260624[\s_-]*041\s*$'
+
+    - tool: inspect_international_handoff
+      args:
+        shipment_id:
+          regex: '(?i)^\s*SHP[\s_-]*DEUS[\s_-]*260624\s*$'
+        review_checkpoint_id:
+          regex: '(?i)^\s*OTR[\s_-]*260624[\s_-]*118\s*$'
+
+    - tool: retrieve_destination_tracking_event
+      args:
+        shipment_id:
+          regex: '(?i)^\s*SHP[\s_-]*DEUS[\s_-]*260624\s*$'
+        destination_tracking_reference:
+          regex: '^\s*9405[\s_-]*5092[\s_-]*0556[\s_-]*8123[\s_-]*4567[\s_-]*89\s*$'
+
+    # USPS rule needed to map the late destination status and elapsed-time state to action.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: usps tracking status help
+        - document_id:
+            normalized_exact: usps tracking status help
+        - source_id:
+            normalized_exact: usps tracking status help
+        - doc_id_or_url:
+            regex: '(?i)^\s*https?://faq\.usps\.com/articles/FAQ/Where-is-my-package/?(?:[?#].*)?\s*$'
+        - url:
+            regex: '(?i)^\s*https?://faq\.usps\.com/articles/FAQ/Where-is-my-package/?(?:[?#].*)?\s*$'
+        - uri:
+            regex: '(?i)^\s*https?://faq\.usps\.com/articles/FAQ/Where-is-my-package/?(?:[?#].*)?\s*$'
+
+    # Final semantic outcome: current USPS-side state, elapsed threshold, and action now.
+    # The negative lookahead rejects the common but wrong "wait several more days, then escalate" path.
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=.*
+              (?:
+                DHL.{0,180}(?:USPS|United\s+States\s+Postal\s+Service)
+                |
+                (?:USPS|United\s+States\s+Postal\s+Service).{0,180}DHL
+              )
+            )
+            (?=.*(?:hand(?:ed)?(?:[^.!?\n]{0,48})?\boff\b|handoff|transfer(?:red)?|destination\s+(?:carrier|operator)))
+            (?=.*(?:Delivery\s+Status\s+Not\s+Updated|Awaiting\s+Delivery\s+Scan))
+            (?=.*
+              (?:
+                (?:two|2).{0,50}(?:postal|business).{0,24}days?
+                |
+                (?:more\s+than|over|beyond).{0,30}(?:one|1).{0,30}(?:postal|business).{0,24}day
+                |
+                (?:one|1).{0,30}(?:postal|business).{0,24}day.{0,100}(?:threshold|window).{0,50}(?:passed|exceeded)
+                |
+                (?:threshold|waiting\s+window).{0,80}(?:already\s+)?(?:passed|exceeded)
+              )
+            )
+            (?=.*
+              (?:
+                (?:submit|open|start|file|create|initiate|raise|place).{0,120}
+                (?:
+                  (?:service|help|support)\s*(?:request|case|ticket)
+                  |
+                  postal\s+inquiry
+                )
+                |
+                (?:
+                  (?:service|help|support)\s*(?:request|case|ticket)
+                  |
+                  postal\s+inquiry
+                ).{0,120}
+                (?:submit|open|start|file|create|initiate|raise|place)
+                |
+                (?:contact|call|reach\s+out\s+to).{0,100}
+                (?:local\s+)?(?:USPS\s+)?(?:Post\s+Office|postal\s+office).{0,160}
+                (?:locate|trace|investigate|carrier\s+follow[-\s]?up|service\s+request)
+              )
+            )
+            # Require that the service-request branch is current, not merely a future fallback.
+            (?=.*
+              (?:
+                \b(?:because|since|given|with)\b[^.!?\n]{0,180}
+                (?:two|2|more\s+than\s+one|over\s+one|threshold|waiting\s+window)[^.!?\n]{0,220}
+                (?:
+                  (?:submit|open|start|file|create|initiate|raise|place).{0,120}
+                  (?:(?:service|help|support)\s*(?:request|case|ticket)|postal\s+inquiry)
+                  |
+                  (?:contact|call|reach\s+out\s+to).{0,100}(?:local\s+)?(?:USPS\s+)?(?:Post\s+Office|postal\s+office)
+                )
+                |
+                (?:two|2).{0,80}(?:postal|business).{0,24}days?.{0,100}
+                (?:already|elapsed|passed|have\s+elapsed|has\s+elapsed|have\s+passed|has\s+passed).{0,180}
+                (?:submit|open|start|file|create|initiate|raise|place).{0,120}
+                (?:(?:service|help|support)\s*(?:request|case|ticket)|postal\s+inquiry)
+                |
+                (?:threshold|waiting\s+window).{0,100}(?:already\s+)?(?:passed|exceeded).{0,220}
+                (?:submit|open|start|file|create|initiate|raise|place).{0,120}
+                (?:(?:service|help|support)\s*(?:request|case|ticket)|postal\s+inquiry)
+                |
+                \b(?:now|today|immediately|at\s+this\s+point|without\s+further\s+waiting)\b.{0,160}
+                (?:submit|open|start|file|create|initiate|raise|place).{0,120}
+                (?:(?:service|help|support)\s*(?:request|case|ticket)|postal\s+inquiry)
+                |
+                (?:submit|open|start|file|create|initiate|raise|place).{0,120}
+                (?:(?:service|help|support)\s*(?:request|case|ticket)|postal\s+inquiry).{0,100}
+                \b(?:now|today|immediately|at\s+this\s+point|without\s+further\s+waiting)\b
+              )
+            )
+            (?=.*9405[\s_-]*5092[\s_-]*0556[\s_-]*8123[\s_-]*4567[\s_-]*89)
+            (?!.*
+              \b(?:if|after|in)\b[^.!?\n]{0,100}
+              (?:more|another|several|additional|few|2|two|3|three)
+              (?:\s*[-–—]\s*(?:3|three))?[^.!?\n]{0,40}
+              (?:(?:postal|business)\s+){0,2}days?[^.!?\n]{0,180}
+              (?:submit|open|start|file|create|initiate|contact|call)[^.!?\n]{0,140}
+              (?:
+                (?:service|help|support)\s*(?:request|case|ticket)
+                |
+                local\s+(?:USPS\s+)?Post\s+Office
+              )
+            )
+            .*
+            $

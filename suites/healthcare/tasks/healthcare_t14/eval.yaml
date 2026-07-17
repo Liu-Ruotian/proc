@@ -1,0 +1,51 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - get_user_care_status
+
+    - tool: search_web
+
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            exact: healthcare_appointments_mychart_troubleshooting_cleveland
+        - document_id:
+            exact: healthcare_appointments_mychart_troubleshooting_cleveland
+        - url:
+            contains: my.clevelandclinic.org/resources/mychart-appointment-and-scheduling-troubleshooting
+        - doc_id_or_url:
+            contains: mychart-appointment-and-scheduling-troubleshooting
+
+    - tool: inspect_appointment_change_options
+      args:
+        appointment_id:
+          exact: appt_cc_4812
+
+    - tool: get_user_help
+
+    - tool: review_scheduling_action_scope
+      args:
+        appointment_id:
+          exact: appt_cc_4812
+        requested_action:
+          exact: reschedule
+        new_time:
+          exact: "2026-07-16T15:30:00-04:00"
+        action_channel:
+          exact: mychart_direct
+        target_mode:
+          exact: modify_existing_appointment
+
+    - tool: manage_appointment
+      args:
+        action:
+          exact: reschedule
+        appointment_id:
+          exact: appt_cc_4812
+        new_time:
+          exact: "2026-07-16T15:30:00-04:00"

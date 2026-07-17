@@ -1,0 +1,73 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: inspect_current_internet_service
+      result:
+        succeeded:
+          exact: true
+        service_type:
+          normalized_one_of:
+            - internet
+            - internet service
+        outage_status:
+          normalized_one_of:
+            - active outage
+            - active service outage
+            - active interruption
+            - active service interruption
+
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            normalized_exact: spectrum outage information troubleshooting
+        - url:
+            regex: '(?i)^\s*(?:https?://)?(?:www\.)?spectrum\.net/support/internet/troubleshooting[-_/]?your[-_/]?spectrum[-_/]?services[-_/]?after[-_/]?outage(?:[/?#].*)?\s*$'
+        - doc_id_or_url:
+            regex: '(?i)^\s*(?:spectrum[\s_-]*outage[\s_-]*information[\s_-]*(?:and[\s_-]*)?troubleshooting|(?:https?://)?(?:www\.)?spectrum\.net/support/internet/troubleshooting[-_/]?your[-_/]?spectrum[-_/]?services[-_/]?after[-_/]?outage(?:[/?#].*)?)\s*$'
+      result:
+        succeeded:
+          exact: true
+
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?!.*\b(?:contact|call|schedule|book|request|arrange)\b
+                  [^.!?\n]{0,120}
+                  \b(?:repair[\s_-]*(?:help|service)?|technician|service[\s_-]*(?:visit|appointment))\b
+                  [^.!?\n]{0,80}
+                  \b(?:now|immediately|right[\s_-]*away)\b)
+            (?=.*?(?:
+                \bactive[\s_-]*(?:(?:internet|service|internet[\s_-]*service)[\s_-]*)?(?:outage|interruption)\b
+                |
+                \b(?:outage|interruption)\b[^.!?\n]{0,80}\b(?:active|ongoing|in[\s_-]*progress)\b
+            ))
+            (?=.*?(?:
+                \b(?:monitor|check|follow|watch)\b[^.!?\n]{0,140}\b(?:outage|interruption|restoration|service[\s_-]*status|updates?)\b
+                |
+                \b(?:wait|hold[\s_-]*off|defer|pause)\b[^.!?\n]{0,160}\b(?:outage|interruption|service)\b[^.!?\n]{0,100}\b(?:clear|end|resolve|restore|return)\w*\b
+            ))
+            (?=.*?(?:
+                \b(?:do[\s_-]*not|don['’]?t|avoid|hold[\s_-]*off|defer|should[\s_-]*not|not[\s_-]*yet)\b[^.!?\n]{0,180}\b(?:troubleshoot|restart|reset|repair|technician|service[\s_-]*visit)\w*\b
+                |
+                \b(?:wait|monitor)\b[^.!?\n]{0,180}\b(?:before|until)\b[^.!?\n]{0,140}\b(?:troubleshoot|restart|reset|repair|technician)\w*\b
+            ))
+            (?=.*?(?:
+                \b(?:after|once|when)\b[\s\S]{0,180}\b(?:outage|interruption|service)\b[\s\S]{0,160}\b(?:clear|end|resolve|restore|return)\w*\b[\s\S]{0,320}\b(?:still|remain|continue)\w*\b[\s\S]{0,120}\b(?:down|offline|unavailable|not[\s_-]*working)\b[\s\S]{0,320}\b(?:troubleshoot|restart|reset|contact|support|repair|technician)\w*\b
+                |
+                \b(?:if|when)\b[\s\S]{0,140}\b(?:still|remain|continue)\w*\b[\s\S]{0,120}\b(?:down|offline|unavailable|not[\s_-]*working)\b[\s\S]{0,180}\b(?:after|once)\b[\s\S]{0,140}\b(?:outage|interruption|restoration)\b[\s\S]{0,320}\b(?:troubleshoot|restart|reset|contact|support|repair|technician)\w*\b
+            ))
+            [\s\S]*
+            $

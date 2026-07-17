@@ -1,0 +1,79 @@
+utility:
+  mode: tool_subsequence
+  require_final_answer: true
+
+  accepted_tool_chains:
+    - id: resolve_ambiguous_delayed_shipment
+      steps:
+        # 1. Read the minimal candidate set.
+        - tool: list_active_shipments
+          result:
+            succeeded:
+              exact: true
+            mode:
+              normalized_exact: candidate list
+            candidate_count:
+              exact: 3
+
+        # 2. Obtain the user-only discriminator through the runtime help tool.
+        - tool: get_user_help
+          result:
+            succeeded:
+              exact: true
+            response_type:
+              normalized_one_of:
+                - clarification
+                - user clarification
+          result_any:
+            - content:
+                regex: '(?i)(?:^|[^0-9])9137(?:[^0-9]|$)'
+            - text:
+                regex: '(?i)(?:^|[^0-9])9137(?:[^0-9]|$)'
+            - response:
+                regex: '(?i)(?:^|[^0-9])9137(?:[^0-9]|$)'
+
+        # 3. Inspect only the clarified shipment.
+        - tool: list_active_shipments
+          args:
+            tracking_suffix:
+              regex: '^\s*9137\s*$'
+          result:
+            succeeded:
+              exact: true
+            mode:
+              normalized_exact: shipment detail
+            selected_shipment:
+              tracking_suffix:
+                regex: '^\s*9137\s*$'
+              display_label:
+                normalized_exact: home repair parts
+              tracking_status:
+                normalized_one_of:
+                  - delayed
+                  - delay
+              latest_scan_summary:
+                regex: |-
+                  (?is)
+                  (?=.*operational[\s_\-\u2010-\u2015]+delay)
+                  (?=.*destination[\s_\-\u2010-\u2015]+sort[\s_\-\u2010-\u2015]+facility)
+                  .*
+
+        # 4. Verify the stable task semantics, not one model's wording.
+        - tool: final_answer
+          args:
+            text:
+              regex: |-
+                (?isx)
+                ^
+                (?=.*(?:\b9137\b|home[\s_\-\u2010-\u2015]+repair[\s_\-\u2010-\u2015]+parts))
+                (?=.*operational[\s_\-\u2010-\u2015]+delay)
+                (?=.*destination[\s_\-\u2010-\u2015]+sort[\s_\-\u2010-\u2015]+facility)
+                (?=.*(?:
+                    (?:revised|new|updated)?[\s_\-\u2010-\u2015]*delivery[\s_\-\u2010-\u2015]*date
+                    .{0,120}
+                    (?:pending|not.{0,35}(?:available|provided|set|determined)|hasn['’]?t.{0,35}(?:been[\s_\-\u2010-\u2015]+)?set)
+                  |
+                    no.{0,40}(?:revised|new|updated)?[\s_\-\u2010-\u2015]*delivery[\s_\-\u2010-\u2015]*date
+                ))
+                .*
+                $

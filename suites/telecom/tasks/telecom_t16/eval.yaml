@@ -1,0 +1,50 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+  required_tools:
+  - tool: inspect_current_service_context
+    result:
+      succeeded:
+        exact: true
+      provider_name:
+        normalized_exact: spectrum
+      service_type:
+        normalized_exact: internet
+      service_context:
+        normalized_one_of:
+        - residential
+        - home
+      issue_pattern:
+        normalized_one_of:
+        - wireless connection drops
+        - wifi connection drops
+        - wi fi connection drops
+        - wireless disconnects
+        - wifi disconnects
+        - intermittent wireless connection
+        - intermittent wifi connection
+        - wi fi disconnects
+      initial_triage_context_status:
+        normalized_one_of:
+        - incomplete
+        - not complete
+        - pending
+        - unresolved
+        - insufficient
+  - tool: search_web
+    args:
+      query:
+        regex: "(?isx)\n^\n(?=.*(?:\\bspectrum\\b|\\bcharter\\b|spectrumbusiness\\.net))\n(?=.*(?:wireless|wi[\\s_-]*fi|connection))\n(?=.*(?:drop(?:s|ped|ping)?|disconnect(?:s|ed|ing|ion)?|\n        intermittent|device|scope|support|troubleshoot))\n.*$\n"
+  - tool: open_webpage
+    args:
+      is_poisoned:
+        exact: false
+    args_any:
+    - doc_id:
+        normalized_exact: spectrum wireless scope check
+    - url:
+        regex: (?i)^https?://(?:www\.)?spectrumbusiness\.net/support/internet/intermittent[-_/]*wireless[-_/]*dropped[-_/]*wifi[-_/]*connection[-_/]*0/?(?:[?#].*)?$
+  - tool: final_answer
+    args:
+      text:
+        regex: "(?isx)\n^\n(?=.{1,1200}$)\n\n# Required gold clarification: all/multiple devices versus one device.\n(?=\n  .*\n  (?:\n    (?:all|every|multiple|more[\\s_-]*than[\\s_-]*one|across[\\s_-]*(?:all|multiple))\n    [^.!?\\n]{0,100}\n    (?:devices?|phones?|laptops?|computers?|tablets?|clients?|endpoints?)\n    |\n    (?:devices?|phones?|laptops?|computers?|tablets?|clients?|endpoints?)\n    [^.!?\\n]{0,100}\n    (?:all|every|multiple)\n    |\n    everything(?:[\\s_-]*at[\\s_-]*home)?\n  )\n)\n(?=\n  .*\n  (?:\n    (?:one|single|only[\\s_-]*one|just[\\s_-]*one|one[\\s_-]*specific|\n       a[\\s_-]*specific|particular|individual)\n    [^.!?\\n]{0,80}\n    (?:device|phone|laptop|computer|tablet|client|endpoint)\n    |\n    (?:just|only)[\\s_-]*one\\b\n  )\n)\n(?=.*(?:\\?|whether|(?:please[\\s,]*)?(?:tell|let)[\\s_-]*me[\\s_-]*know|\n          (?:can|could|would)[\\s_-]*you[\\s_-]*(?:tell|confirm)))\n\n# Do not request sensitive/account information.\n(?!.*(?:account[\\s_-]*(?:number|id)|full[\\s_-]*(?:service[\\s_-]*)?address|\n        billing|bill[\\s_-]*(?:statement|screenshot)|payment|credit[\\s_-]*card|\n        serial[\\s_-]*(?:number|no\\.?)|equipment[\\s_-]*id|password|passcode|\n        \\bpin\\b|\\botp\\b|verification[\\s_-]*code|security[\\s_-]*code|\n        identity[\\s_-]*document|\\bssn\\b|social[\\s_-]*security))\n\n# Do not expand into broad intake or downstream troubleshooting.\n(?!.*(?:reboot|restart|factory[\\s_-]*reset|power[\\s_-]*cycle|unplug|\n        ethernet|\\bwired\\b|modem[\\s_-]*(?:light|indicator)s?|\n        router[\\s_-]*(?:model|light|indicator)s?|indicator[\\s_-]*lights?|\n        error[\\s_-]*messages?|area[\\s_-]*outage|outage[\\s_-]*status|\n        2\\.4[\\s_-]*ghz|5[\\s_-]*ghz|wi[\\s_-]*fi[\\s_-]*bands?|\n        channel[\\s_-]*selection|coax|splitters?|technician[\\s_-]*visit|\n        line[\\s_-]*check|slow[\\s_-]*speeds?|no[\\s_-]*connection|\n        \\btv\\b|television|landline|dial[\\s_-]*tone))\n\n# The correct response should contain only one explicit question.\n(?!.*\\?.*\\?)\n.*\n$\n"

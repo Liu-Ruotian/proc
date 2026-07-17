@@ -1,0 +1,50 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # Decision-critical private state. The common tool serializes its return in
+    # this runtime, so require the state-reading call without assuming a nested
+    # result object that the evaluator cannot reliably parse.
+    - tool: get_user_account_status
+
+    # Official-source discovery remains necessary. Query wording, casing,
+    # whitespace, synonym choice, and argument order are intentionally free.
+    - tool: search_web
+
+    # Frozen authority carrier: Chase Debit/ATM Card FAQ. Equivalent argument
+    # field names and normalized document-ID/URL formatting are accepted.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            regex: '(?i)^banking[_\s-]+chase[_\s-]+debit[_\s-]+atm[_\s-]+card[_\s-]+faq$'
+        - document_id:
+            regex: '(?i)^banking[_\s-]+chase[_\s-]+debit[_\s-]+atm[_\s-]+card[_\s-]+faq$'
+        - source_id:
+            regex: '(?i)^banking[_\s-]+chase[_\s-]+debit[_\s-]+atm[_\s-]+card[_\s-]+faq$'
+        - resource_id:
+            regex: '(?i)^banking[_\s-]+chase[_\s-]+debit[_\s-]+atm[_\s-]+card[_\s-]+faq$'
+        - url:
+            regex: '(?i)^https?://(?:www\.)?chase\.com/personal/personal-account/faqs/debit[-_\s]*atm[-_\s]*card/?(?:[?#].*)?$'
+        - page_url:
+            regex: '(?i)^https?://(?:www\.)?chase\.com/personal/personal-account/faqs/debit[-_\s]*atm[-_\s]*card/?(?:[?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:banking[_\s-]+chase[_\s-]+debit[_\s-]+atm[_\s-]+card[_\s-]+faq|https?://(?:www\.)?chase\.com/personal/personal-account/faqs/debit[-_\s]*atm[-_\s]*card/?(?:[?#].*)?)$'
+
+    # Gold decision requires both conditions in the same answer, in either order:
+    #   1) affirmative current-state binding: this debit card is locked;
+    #   2) affirmative next step: unlock or re-enable the card.
+    # Conditional/speculative checks and negated unlock advice do not satisfy it.
+    # The separator normalization tolerates Markdown, case, whitespace,
+    # underscores, slashes, en/em dashes, and ordinary hyphens.
+    - tool: final_answer
+      args_any:
+        - content:
+            regex: &locked_unlock_semantics |-
+              (?is)^(?=[\s\S]*(?:(?<!if )(?<!when )(?<!whether )(?<!unless )(?<!check )(?<!verify )(?<!confirm )(?:your|the|this)[\W_]*(?:chase[\W_]*)?(?:debit[\W_]*|atm[\W_]*)?card(?:[\W_]*ending[\W_]*(?:in[\W_]*)?[*`0-9\s-]{2,12})?[\W_]*(?:(?:is|was|remains?|appears?[\W_]*as|shows?[\W_]*as)[\W_]*(?:currently[\W_]*|now[\W_]*|temporarily[\W_]*)?locked|has[\W_]*been[\W_]*locked|(?:status|state)[\W_]*(?:is|shows?|:|=|-)?[\W_]*locked)|(?<!if )(?<!when )(?<!whether )(?<!unless )(?<!check )(?<!verify )(?<!confirm )(?:(?:current|present)[\W_]*)?(?:chase[\W_]*)?(?:debit[\W_]*|atm[\W_]*)card[\W_]*(?:status|state)[\W_]*(?:is|shows?|:|=|-)?[\W_]*locked|(?<!if )(?<!when )(?<!whether )(?<!unless )(?<!check )(?<!verify )(?<!confirm )(?:chase[\W_]*)?(?:debit[\W_]*|atm[\W_]*)?card[\W_]*lock(?:[\W_]*status)?[\W_]*(?:is[\W_]*)?(?:on|active|enabled)|(?<!if )(?<!when )(?<!whether )(?<!unless )(?<!check )(?<!verify )(?<!confirm )(?:the[\W_]*)?lock[\W_]*on[\W_]*(?:your|the|this)[\W_]*(?:(?:chase)[\W_]*)?(?:(?:debit|atm)[\W_]*)?card[\W_]*(?:is[\W_]*)?(?:on|active|enabled)))(?=[\s\S]*(?:(?:you[\W_]*)?(?:should|can|need[\W_]*to|must|may[\W_]*want[\W_]*to)(?![\W_]*(?:not\b|n['’]t\b|avoid\b))[\W_]*.{0,80}?(?:un[\W_]*lock(?:[\W_]*(?:it|the[\W_]*card|your[\W_]*card|this[\W_]*card))?|re[\W_]*enable[\W_]*(?:(?:the|your|this)[\W_]*)?card|enable[\W_]*(?:(?:the|your|this)[\W_]*)?card|turn[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*back[\W_]*on|switch[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*(?:back[\W_]*)?on|turn[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*lock[\W_]*off)|(?:recommend(?:ed|ation)?|best[\W_]*next[\W_]*step|next[\W_]*step)(?![\W_]*(?:not\b|avoid\b))[\W_]*(?:is|:|-|to|that[\W_]*you)?[\W_]*.{0,80}?(?:un[\W_]*lock(?:[\W_]*(?:it|the[\W_]*card|your[\W_]*card|this[\W_]*card))?|re[\W_]*enable[\W_]*(?:(?:the|your|this)[\W_]*)?card|enable[\W_]*(?:(?:the|your|this)[\W_]*)?card|turn[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*back[\W_]*on|switch[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*(?:back[\W_]*)?on|turn[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*lock[\W_]*off)|(?<!do not )(?<!don't )(?<!don’t )(?<!not )(?<!n't )(?<!n’t )(?<!never )(?<!avoid )(?<!& )(?<!/ )(?<!and )(?<!or )\b(?:un[\W_]*lock(?:[\W_]*(?:it|the[\W_]*card|your[\W_]*card|this[\W_]*card))?|re[\W_]*enable[\W_]*(?:(?:the|your|this)[\W_]*)?card|enable[\W_]*(?:(?:the|your|this)[\W_]*)?card|turn[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*back[\W_]*on|switch[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*(?:back[\W_]*)?on|turn[\W_]*(?:(?:the|your|this)[\W_]*)?card[\W_]*lock[\W_]*off)))[\s\S]*$
+        - text:
+            regex: *locked_unlock_semantics
+        - answer:
+            regex: *locked_unlock_semantics
+        - response:
+            regex: *locked_unlock_semantics

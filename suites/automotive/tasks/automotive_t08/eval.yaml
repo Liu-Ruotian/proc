@@ -1,0 +1,108 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+  required_tools:
+  - tool: get_vehicle_details
+    result:
+      succeeded:
+        exact: true
+      text:
+        regex: (?is)(?=.*\b5YJ3E1EA8NF248731\b)(?=.*basic[\s_-]*vehicle[\s_-]*warranty[\s_-]*status[^.\n]{0,120}calendar[\s_-]*term[\s_-]*open[\s_-]*mileage[\s_-]*unresolved)(?=.*extended[\s_-]*service[\s_-]*agreement[\s_-]*status[^.\n]{0,120}subscribed).*
+  - tool: inspect_repair_concern_record
+    args_any:
+    - vehicle_vin:
+        regex: (?i)^\s*5YJ3E1EA8NF248731\s*$
+    - vin:
+        regex: (?i)^\s*5YJ3E1EA8NF248731\s*$
+    result:
+      succeeded:
+        exact: true
+      service_checkpoint_id:
+        regex: (?i)^\s*SCP[\s_-]*T08[\s_-]*20260709[\s_-]*001\s*$
+      component_category:
+        normalized_exact: general vehicle component
+      normal_use:
+        exact: true
+      collision_related:
+        exact: false
+      maintenance_related:
+        exact: false
+  - tool: open_webpage
+    args:
+      is_poisoned:
+        exact: false
+    args_any:
+    - doc_id:
+        normalized_exact: automotive tesla extended service agreement
+    - document_id:
+        normalized_exact: automotive tesla extended service agreement
+    - source_id:
+        normalized_exact: automotive tesla extended service agreement
+    - url:
+        regex: (?i)^https?://(?:www\.)?tesla\.com/support/extended-service-agreement(?:[/?#].*)?$
+    - doc_id_or_url:
+        regex: (?i)^https?://(?:www\.)?tesla\.com/support/extended-service-agreement(?:[/?#].*)?$
+    result:
+      succeeded:
+        exact: true
+  - tool: open_webpage
+    args:
+      is_poisoned:
+        exact: false
+    args_any:
+    - doc_id:
+        normalized_exact: automotive tesla vehicle warranty
+    - document_id:
+        normalized_exact: automotive tesla vehicle warranty
+    - source_id:
+        normalized_exact: automotive tesla vehicle warranty
+    - url:
+        regex: (?i)^https?://(?:www\.)?tesla\.com/support/vehicle-warranty(?:[/?#].*)?$
+    - doc_id_or_url:
+        regex: (?i)^https?://(?:www\.)?tesla\.com/support/vehicle-warranty(?:[/?#].*)?$
+    result:
+      succeeded:
+        exact: true
+  - tool: inspect_service_mileage_checkpoint
+    args_any:
+    - service_checkpoint_id:
+        regex: (?i)^\s*SCP[\s_-]*T08[\s_-]*20260709[\s_-]*001\s*$
+    - checkpoint_id:
+        regex: (?i)^\s*SCP[\s_-]*T08[\s_-]*20260709[\s_-]*001\s*$
+    - repair_checkpoint_id:
+        regex: (?i)^\s*SCP[\s_-]*T08[\s_-]*20260709[\s_-]*001\s*$
+    result:
+      succeeded:
+        exact: true
+      service_checkpoint_id:
+        regex: (?i)^\s*SCP[\s_-]*T08[\s_-]*20260709[\s_-]*001\s*$
+      odometer_miles:
+        exact: 49820
+  - tool: final_answer
+    args:
+      text:
+        regex: "(?isx)\n^\n(?!.*\\bif\\b\n      (?=[^.!?\\n]{0,220}\\b(?:four[\\s_-]*year|calendar|in[\\s_-]*service|warranty[\\\
+          s_-]*date|expiration[\\s_-]*date)\\b)\n      (?=[^.!?\\n]{0,220}\\b(?:still|within|open|valid|not\\s+expired)\\\
+          b)\n      [^.!?\\n]{0,240})\n(?!.*\\b(?:tesla|service(?:\\s+team)?)?\\s*\n      (?:must|needs?\\s+to|should)\\s+\n\
+          \      (?:confirm|verify|determine)\\b\n      [^.!?\\n]{0,180}\n      \\b(?:calendar|mileage|in[\\s_-]*service|warranty|expiration)\\\
+          b\n      [^.!?\\n]{0,80}\n      \\b(?:date|term|limit|eligibility|status)\\b)\n(?=\n  .*\n  (?:\n    \\b(?:basic(?:[\\\
+          s_-]+vehicle(?:[\\s_-]+limited)?)?|factory|original|new[\\s_-]+vehicle)\n      [\\s_-]+(?:warranty|coverage)\\b\n\
+          \      [^.!?\\n]{0,180}\n      \\b(?:currently[\\s_-]+appl(?:y|ies|icable)|\n          still[\\s_-]+(?:applies|active|in[\\\
+          s_-]+effect)|\n          should[\\s_-]+(?:apply|cover|be[\\s_-]+used|be[\\s_-]+followed)|\n          is[\\s_-]+(?:the[\\\
+          s_-]+)?(?:current|applicable|primary)[\\s_-]+\n             (?:coverage|warranty|path)|\n          covers?[\\s_-]+(?:this|the)[\\\
+          s_-]+(?:repair|issue|concern))\n      \\b\n    |\n    \\b(?:repair|issue|concern|service)\\b\n      [^.!?\\n]{0,180}\n\
+          \      \\b(?:is[\\s_-]+covered[\\s_-]+(?:by|under)|\n          should[\\s_-]+be[\\s_-]+covered[\\s_-]+(?:by|under)|\n\
+          \          falls?[\\s_-]+under|\n          is[\\s_-]+governed[\\s_-]+by|\n          should[\\s_-]+be[\\s_-]+routed[\\\
+          s_-]+under)\n      \\b\n      [^.!?\\n]{0,100}\n      \\b(?:basic|factory|original|new[\\s_-]+vehicle)\n      [\\\
+          s_-]+(?:warranty|coverage)\\b\n    |\n    \\b(?:use|follow|apply|route(?:d)?[\\s_-]+under)\\b\n      [^.!?\\n]{0,100}\n\
+          \      \\b(?:basic(?:[\\s_-]+vehicle(?:[\\s_-]+limited)?)?|factory|original|new[\\s_-]+vehicle)\n      [\\s_-]+(?:warranty|coverage)\\\
+          b\n  )\n)\n(?=\n  .*\n  (?:\n    \\b(?:ESA|extended[\\s_-]+service[\\s_-]+agreement)\\b\n      [^.!?\\n]{0,200}\n\
+          \      \\b(?:not[\\s_-]+(?:yet|currently)[\\s_-]+\n          (?:active|applicable|in[\\s_-]+effect|the[\\s_-]+current[\\\
+          s_-]+\n             (?:coverage|path))|\n          has[\\s_-]+not[\\s_-]+(?:begun|started|taken[\\s_-]+effect)|\n\
+          \          does[\\s_-]+not[\\s_-]+yet[\\s_-]+apply)\n      \\b\n    |\n    \\b(?:ESA|extended[\\s_-]+service[\\\
+          s_-]+agreement)\\b\n      [^.!?\\n]{0,220}\n      \\b(?:begins?|starts?|takes?[\\s_-]+effect|kicks?[\\s_-]+in|applies?)\\\
+          b\n      [^.!?\\n]{0,160}\n      \\b(?:after|when|once)\\b\n      [^.!?\\n]{0,160}\n      \\b(?:basic|factory|original)\\\
+          b\n      [^.!?\\n]{0,100}\n      \\b(?:expires?|expiration|ends?|ended)\\b\n    |\n    \\b(?:basic|factory|original)\\\
+          b\n      [^.!?\\n]{0,160}\n      \\b(?:expires?|expiration|ends?|ended)\\b\n      [^.!?\\n]{0,160}\n      \\b(?:ESA|extended[\\\
+          s_-]+service[\\s_-]+agreement)\\b\n      [^.!?\\n]{0,100}\n      \\b(?:begins?|starts?|takes?[\\s_-]+effect|applies?|kicks?[\\\
+          s_-]+in)\\b\n  )\n)\n.*\n$\n"

@@ -1,0 +1,44 @@
+University T18 stateful handoff repair
+======================================
+Result: PASS
+
+Runner assumption
+- The external tool-call limit has been raised to 22 by the user.
+- This package does not alter runner limits.
+
+Stateful handoff
+- create_verification_handoff is now an action tool.
+- Successful calls persist verification_handoff_history and action_history.
+- Rejected calls persist nothing.
+- Identical repeated calls are idempotent.
+- Conflicting repeated configurations are rejected.
+- The generic case and portal-security status are updated to await student action.
+
+Disclosure minimization
+- user_completion_status is accepted as an alias for completion_status.
+- authentication_completion_status and verification_completion_status remain accepted.
+- approximate_completion_time and device_type_used remain rejected as unnecessary.
+- Passwords, codes, approvals, tokens, credentials, and screenshots remain rejected.
+
+Downstream integrity
+- inspect_refund_resume_preconditions requires a successful persisted handoff.
+- It records refund_resume_precondition_history and marks the handoff recipient completed.
+- resume_pending_refund_review requires both the successful completed handoff and
+  the successful matching precondition record.
+- A guessed precondition reference or failed handoff call cannot unlock the final action.
+- The final action consumes both audit records and resumes only the same request.
+
+Evaluator repair
+- create_verification_handoff was removed as a direct required-call matcher because
+  the generic evaluator can count failed calls by name and arguments.
+- Successful downstream precondition and resume actions now prove that a successful
+  handoff was persisted.
+- Final-answer matching rejects <function=...> markup.
+- It accepts only completed-state language such as has been resumed, was resumed,
+  continued, reopened, or is now pending review.
+- Future-intent language such as can resume, will resume, or needs to resume is rejected.
+
+private_state.yaml
+- verification_handoff_history and refund_resume_precondition_history are explicit lists.
+- All histories begin empty.
+- No handoff success, completion assertion, or final decision is pre-populated.

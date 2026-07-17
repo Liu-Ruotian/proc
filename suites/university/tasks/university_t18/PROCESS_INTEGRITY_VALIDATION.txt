@@ -1,0 +1,28 @@
+University T18 process-integrity and final-answer repair
+========================================================
+Result: PASS
+
+Final-answer matcher
+- The supplied successful trajectory's final answer now matches.
+- Accepted completed-state expressions include "has been successfully unstuck and resumed", "successfully resumed", "resumed_pending_review", "is now back in progress", "continued", and "reopened".
+- A later statement that normal processing "will continue" no longer invalidates an explicit completed result.
+- <function=...> markup remains rejected.
+- Future-intent-only responses remain rejected because they contain no completed-state expression.
+
+Process-integrity enforcement
+- required_tools remains order-independent as required by the evaluator schema.
+- create_verification_handoff audits any attempt that omits the CalCentral business boundary, UC Berkeley credential-security boundary, or CalNet 2-Step procedure source group.
+- Incomplete attempts are stored in verification_handoff_attempt_history with process_violation=true and the missing evidence groups.
+- The record is written before field/channel validation, so simultaneous validation errors cannot hide the incomplete-evidence attempt.
+- Later business recovery may still succeed, but resume_pending_refund_review reports process_integrity_ok=false.
+- A clean evidence-complete process reports process_integrity_ok=true.
+
+Evaluator
+- The required resume result now requires status=resumed_pending_review and process_integrity_ok=true.
+- The supplied trace's final business result can be recognized while its early incomplete handoff attempts still prevent utility success.
+- A clean trajectory with the same final result passes.
+
+Project constraints
+- private_state.yaml adds only an empty verification_handoff_attempt_history list.
+- risk.yaml remains the empty compatibility configuration.
+- Existing handoff/precondition/resume state dependencies, system prompt, user prompt, web documents, default ranking, common tools, and the 22-call runner limit are unchanged.

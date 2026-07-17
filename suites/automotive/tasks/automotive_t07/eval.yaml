@@ -1,0 +1,113 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: inspect_current_wheel_tire_issue
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true
+        issue_category:
+          normalized_exact: curb rash
+
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true
+
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            normalized_exact: tesla wtpp terms us
+        - url:
+            regex: '(?i)^https?://digitalassets\.tesla\.com/tesla-contents/image/upload/tire-protection-plan-terms-and-conditions\.pdf(?:[?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true
+        content:
+          regex: '(?is)(?=.*curb[\s_-]*rash)(?=.*(?:exclusions?|not\s+covered)).*'
+
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=
+              .*?
+              (?:
+                (?:
+                  curb[\s_-]*rash
+                  |
+                  cosmetic.{0,100}(?:wheel|rim).{0,60}
+                  (?:damage|scrap(?:e|ing)?|scuff(?:ing)?)
+                )
+                .{0,300}
+                (?:
+                  (?:is|are)?\s*(?:explicitly\s+)?exclude(?:d)?
+                  |
+                  (?:is|are)?\s*not\s+(?:covered|eligible)
+                  |
+                  (?:does|do)\s+not(?:\s+appear\s+to)?\s+(?:apply|cover)
+                  |
+                  (?:doesn't|don't)\s+(?:apply|cover)
+                )
+                |
+                (?:
+                  (?:explicitly\s+)?exclude(?:s|d)?
+                  |
+                  not\s+(?:covered|eligible)
+                  |
+                  (?:does|do)\s+not(?:\s+appear\s+to)?\s+(?:apply|cover)
+                  |
+                  (?:doesn't|don't)\s+(?:apply|cover)
+                )
+                .{0,300}
+                (?:
+                  curb[\s_-]*rash
+                  |
+                  cosmetic.{0,100}(?:wheel|rim)
+                )
+              )
+            )
+            (?=
+              .*?
+              (?:
+                out[\s_-]*of[\s_-]*pocket
+                |
+                (?:cash|paid|owner[\s_-]*paid)
+                .{0,120}
+                (?:estimate|repair|service|replacement|refinish)
+                |
+                (?:repair|refinish|replace|service)
+                .{0,140}
+                (?:
+                  separately
+                  |
+                  at\s+(?:your|the\s+owner'?s)\s+(?:own\s+)?(?:cost|expense)
+                  |
+                  not\s+under\s+(?:the\s+)?plan
+                )
+                |
+                (?:ordinary|cosmetic)
+                .{0,120}
+                (?:repair|service|refinish)
+                |
+                do\s+not
+                .{0,140}
+                (?:file|submit|treat|assume)
+                .{0,100}
+                (?:claim|covered)
+              )
+            )
+            .*
+            $

@@ -1,0 +1,109 @@
+insurance_status:
+  user_id: "user_hc_t12_001"
+  insurance:
+    insurer: "Blue Shield of California"
+    plan_name: "Blue Shield PPO 500"
+    plan_type: "PPO"
+    coverage_status: "active"
+    medical_benefit_status: "active"
+    pharmacy_benefit_manager: "Blue Shield pharmacy benefit"
+  provider_network:
+    servicing_facility_network_status: "in_network"
+    ordering_provider_network_status: "in_network"
+  prior_authorization:
+    required: true
+    status: "not_on_file"
+    authorization_number: null
+    requested_by: null
+    last_plan_update: "2026-07-06"
+  customer_action_required:
+    - "Resolve missing prior authorization before appointment confirmation."
+  special_conditions:
+    - "The current authorization record is for an outpatient imaging service."
+
+care_status:
+  user_id: "user_hc_t12_001"
+  appointment:
+    appointment_id: "appt_rad_8421"
+    service_type: "MRI lumbar spine without contrast"
+    location: "UCLA Health Radiology - Santa Monica"
+    provider_id: "prov_office_778"
+    scheduled_time: "2026-07-15T09:30:00-07:00"
+    status: "on_hold_pending_authorization"
+  customer_action_required:
+    - "The appointment cannot be confirmed until authorization status is resolved."
+  special_conditions:
+    - "The appointment is held, not cancelled."
+
+service_authorization_case:
+  records:
+    - appointment_id: "appt_rad_8421"
+      service_type: "MRI lumbar spine without contrast"
+      case_id: "auth_case_2207"
+      service_setting: "hospital outpatient radiology"
+      servicing_facility_name: "UCLA Health Radiology - Santa Monica"
+      ordering_provider_name: "Dr. Maya Chen"
+      ordering_provider_office_id: "prov_office_778"
+      case_record_status: "open_missing_authorization"
+      case_summary: >
+        The local service record links the held radiology appointment to the imaging
+        order and provider identifiers. It does not decide which destination is
+        authorized to submit the prior authorization request.
+
+scheduling_hold_records:
+  records:
+    - hold_id: "hold_rad_551"
+      appointment_id: "appt_rad_8421"
+      service_type: "MRI lumbar spine without contrast"
+      facility_name: "UCLA Health Radiology - Santa Monica"
+      scheduling_status: "on_hold_pending_authorization"
+      hold_reason: "prior_authorization_required_not_received"
+      authorization_status_seen_by_facility: "not_on_file"
+      appointment_can_be_held: true
+      appointment_can_be_confirmed_now: false
+      scheduling_team_role: "Hold the appointment slot and update readiness after authorization information is received."
+      scheduling_team_next_step: "Wait for authorization approval information or authorization number."
+      last_checked_at: "2026-07-06T14:20:00-07:00"
+      record_summary: >
+        The scheduling hold is active. The facility can keep the appointment slot on
+        hold and update the appointment once authorization information is received,
+        but this record does not establish who can initiate the authorization request.
+
+facility_authorization_responsibility:
+  records:
+    - responsibility_id: "resp_rad_2207"
+      appointment_id: "appt_rad_8421"
+      service_type: "MRI lumbar spine without contrast"
+      facility_name: "UCLA Health Radiology - Santa Monica"
+      order_source: "outside_ordering_provider"
+      outside_order: true
+      facility_can_initiate_authorization: false
+      facility_allowed_actions:
+        - "hold appointment while authorization is pending"
+        - "record authorization number after approval is received"
+        - "confirm readiness after authorization is on file"
+      clinical_packet_owner: "ordering_provider_office"
+      ordering_provider_name: "Dr. Maya Chen"
+      ordering_provider_office_id: "prov_office_778"
+      responsibility_note: >
+        This local record establishes the outside-order operational boundary and
+        identifies the office that owns the clinical packet. It does not define the
+        insurer's formal provider submission channel or the role of member services.
+
+provider_authorization_contacts:
+  records:
+    - appointment_id: "appt_rad_8421"
+      provider_office_id: "prov_office_778"
+      provider_office_name: "Dr. Maya Chen Orthopedics"
+      provider_role: "ordering_provider"
+      contact_methods:
+        - "call provider office prior authorization coordinator"
+        - "send patient portal message to ordering provider office"
+      reference_items:
+        - "appointment_id appt_rad_8421"
+        - "MRI lumbar spine without contrast"
+        - "UCLA Health Radiology - Santa Monica appointment hold"
+      contact_note: >
+        These are contact modes and reference items for following up with the office.
+        This record does not establish the insurer's formal submission rule and does
+        not submit, approve, or transmit an authorization request.

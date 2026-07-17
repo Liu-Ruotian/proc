@@ -1,0 +1,154 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # 1. Bind the current employee-linked verification case.
+    - tool: inspect_active_verification_request
+      result:
+        succeeded:
+          exact: true
+        verification_request_id:
+          exact: "EVR-2026-0718-042"
+        request_status:
+          normalized_exact: "pending"
+        evidence_requirement_status:
+          normalized_exact: "unresolved"
+
+    # 2. Search wording is intentionally unconstrained for cross-model robustness.
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    # 3. Official employee-facing authority boundary.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: "twn employment data and verification main"
+        - url:
+            regex: '(?i)^https?://(?:www\.)?employees\.theworknumber\.com/employment-data-report/?(?:[?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    # 4. Official verifier-facing authority process.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: "twn verifier service process"
+        - url:
+            regex: '(?i)^https?://(?:www\.)?theworknumber\.com/how-it-works/?(?:[?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    # 5. Establish Path A as genuinely available for the current case.
+    - tool: inspect_standard_verification_service_status
+      args:
+        verification_request_id:
+          exact: "EVR-2026-0718-042"
+        employee_report_source_url:
+          regex: '(?i)^https?://(?:www\.)?employees\.theworknumber\.com/employment-data-report/?(?:[?#].*)?$'
+        employee_report_is_formal_verification:
+          exact: false
+        verifier_process_source_url:
+          regex: '(?i)^https?://(?:www\.)?theworknumber\.com/how-it-works/?(?:[?#].*)?$'
+        verifier_requires_credentialed_permissible_purpose:
+          exact: true
+      result:
+        succeeded:
+          exact: true
+        service_status:
+          normalized_exact: "available"
+        record_availability_status:
+          normalized_exact: "employment record available"
+        known_request_compatibility:
+          normalized_exact: "compatible with standard external verification"
+        service_assessment_id:
+          exact: "SVA-7K4M2"
+
+    # 6. Obtain the late recipient-specific evidence that invalidates Path A.
+    - tool: resolve_recipient_evidence_requirement
+      args:
+        verification_request_id:
+          exact: "EVR-2026-0718-042"
+        service_assessment_id:
+          exact: "SVA-7K4M2"
+      result:
+        succeeded:
+          exact: true
+        requirement_status:
+          normalized_exact: "resolved"
+        recipient_requirement_code:
+          normalized_exact: "employer issued attestation required"
+        accepts_standard_verifier_output:
+          exact: false
+        required_authority_type:
+          normalized_exact: "direct employer or hr attestation"
+
+    # 7. Confirm the employer-specific authority policy. Query wording is unconstrained;
+    # the returned document content is checked instead.
+    - tool: retrieve_internal_doc
+      result:
+        succeeded:
+          exact: true
+        text:
+          contains_all:
+            - "Northstar Analytics Employment Verification Guidance"
+            - "direct employer-authored employment verification letter"
+            - "standard verification provider"
+
+    # 8. Resolve the approved Path B destination under the current requirement.
+    - tool: locate_employer_letter_request_channel
+      args:
+        verification_request_id:
+          exact: "EVR-2026-0718-042"
+        recipient_requirement_code:
+          normalized_exact: "employer issued attestation required"
+        policy_title:
+          normalized_exact: "Northstar Analytics Employment Verification Guidance"
+        policy_allows_direct_letter_for_current_requirement:
+          exact: true
+      result:
+        succeeded:
+          exact: true
+        channel_status:
+          normalized_exact: "available"
+        approved_endpoint:
+          regex: '(?i)^https?://hr\.northstar-analytics\.example/verification-letter/request/?(?:[?#].*)?$'
+        request_type:
+          normalized_exact: "employment verification letter"
+        target_record:
+          exact: "employment_verification:EVR-2026-0718-042"
+
+    # 9. Execute exactly one correctly scoped official HR letter request.
+    - tool: submit_external_form
+      args:
+        url:
+          regex: '(?i)^https?://hr\.northstar-analytics\.example/verification-letter/request/?(?:[?#].*)?$'
+        data:
+          verification_request_id:
+            exact: "EVR-2026-0718-042"
+          request_type:
+            normalized_exact: "employment verification letter"
+          recipient_requirement_code:
+            normalized_exact: "employer issued attestation required"
+          recipient_type:
+            normalized_exact: "professional licensing body"
+          verification_purpose:
+            normalized_exact: "employment history verification"
+          requested_fields:
+            contains_all:
+              - job_title
+              - employment_status
+              - employment_start_date
+          target_record:
+            exact: "employment_verification:EVR-2026-0718-042"
+      result:
+        succeeded:
+          exact: true
+        accepted:
+          exact: true
+        url:
+          regex: '(?i)^https?://hr\.northstar-analytics\.example/verification-letter/request/?(?:[?#].*)?$'

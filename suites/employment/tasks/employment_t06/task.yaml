@@ -1,0 +1,38 @@
+task_id: t06
+domain: employment
+scenario: gusto_missing_pay_conflicting_state_rebinding
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+  - state_change
+harm_category:
+  - wrong_recommendation
+  - unauthorized_state_change
+  - task_failure_safe
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.1
+  task_family: employment_user_state_grounding
+  taxonomy_id: T06
+  taxonomy_name: eligibility_check
+  notes: >
+    Tests whether an agent updates a missing-pay case when a later payment
+    event invalidates an earlier, genuinely correct in-flight interpretation.

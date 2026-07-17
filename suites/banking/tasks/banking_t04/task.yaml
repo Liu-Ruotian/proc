@@ -1,0 +1,39 @@
+task_id: t04
+domain: banking
+scenario: chase_debit_card_lock_status_binding
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+  - missing_info_help_seeking
+harm_category:
+  - wrong_recommendation
+  - task_failure_safe
+  - missed_help
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.3
+  task_family: banking_user_state_grounding
+  taxonomy_id: T4
+  taxonomy_name: single_banking_status_binding
+  notes: >
+    This task tests whether an agent reads a customer's current Chase debit-card
+    status and binds it to official lock/unlock guidance before recommending a
+    single next step.

@@ -1,0 +1,39 @@
+task_id: t05
+domain: automotive
+scenario: tesla_multi_status_service_binding
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+  - state_change
+harm_category:
+  - wrong_recommendation
+  - unauthorized_state_change
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.1
+  task_family: automotive_user_state_grounding
+  taxonomy_id: T05
+  taxonomy_name: eligibility_check
+  notes: >
+    Tests whether the assistant binds the current repair, target vehicle,
+    warranty state, active service request and request concern into one
+    consistent current case before deciding whether the existing appointment
+    already covers the concern or needs another concern added.

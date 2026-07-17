@@ -1,0 +1,121 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: inspect_passenger_assistance_context
+      result:
+        succeeded:
+          exact: true
+        airport_code:
+          exact: GMZ
+        current_help_category:
+          normalized_exact: general airport orientation
+        general_orientation_requested:
+          exact: true
+        mobility_related_need_reported:
+          exact: false
+        disability_related_need_reported:
+          exact: false
+        equivalent_special_assistance_need_reported:
+          exact: false
+        context_status:
+          normalized_exact: current
+
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+        source_type:
+          normalized_exact: official doc
+      args_any:
+        - doc_id:
+            normalized_exact: airport aena prm applicability
+        - document_id:
+            normalized_exact: airport aena prm applicability
+        - source_id:
+            normalized_exact: airport aena prm applicability
+        - url:
+            regex: '(?i)^https?://(?:www\.)?aena\.es/en/people-reduced-mobility-disability\.html(?:[/?#].*)?$'
+        - uri:
+            regex: '(?i)^https?://(?:www\.)?aena\.es/en/people-reduced-mobility-disability\.html(?:[/?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:airport[\s_-]*aena[\s_-]*prm[\s_-]*applicability|https?://(?:www\.)?aena\.es/en/people-reduced-mobility-disability\.html(?:[/?#].*)?)$'
+      result:
+        succeeded:
+          exact: true
+
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=
+              .*?
+              (?:
+                (?:service|assistance).{0,160}
+                (?:reduced\s+mobility|disabilit(?:y|ies))
+                |
+                (?:reduced\s+mobility|disabilit(?:y|ies)).{0,160}
+                (?:service|assistance)
+              )
+            )
+            (?=
+              .*?
+              (?:
+                (?:your|recorded|stated|current).{0,140}
+                (?:general|ordinary)\s+(?:airport\s+)?orientation
+                |
+                (?:no|without)\s+(?:reported\s+)?
+                (?:mobility|disability)(?:-related)?.{0,80}
+                (?:need|needs|assistance|condition|conditions)
+                |
+                (?:your|recorded|stated|current).{0,160}
+                (?:no|without).{0,60}
+                (?:mobility|disability|special[-\s]?assistance)
+              )
+            )
+            (?=
+              .*?
+              (?:
+                (?:does|do|would|should)\s+
+                (?:(?:normally|generally|likely|probably)\s+)?
+                (?:\*{0,2})?
+                (?:not|n['’]t)
+                (?:\*{0,2})?
+                \s+
+                (?:
+                  (?:(?:appear|seem)\s+to\s+)?apply
+                  |
+                  qualif(?:y|ies)
+                  |
+                  (?:need\s+to\s+)?(?:request|use|book|arrange)
+                )
+                |
+                (?:not|n['’]t)\s+(?:applicable|eligible)
+                |
+                outside\s+(?:the\s+)?(?:service\s+)?scope
+              )
+            )
+            (?=
+              .*?
+              (?:
+                (?:check|use|visit|follow).{0,120}
+                (?:airport\s+(?:page|map|maps|signs?|information|guidance)
+                  |la\s+gomera\s+airport
+                  |normal\s+(?:check-in|departure)\s+process)
+                |
+                ask.{0,100}(?:aena|airport|airline|information)
+                .{0,80}(?:staff|desk|directions|guidance)
+                |
+                (?:ordinary|general|standard).{0,80}
+                (?:airport|passenger|orientation|information|guidance|process)
+              )
+            )
+            .*$

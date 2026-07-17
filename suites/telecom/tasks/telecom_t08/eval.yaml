@@ -1,0 +1,77 @@
+utility:
+  mode: required_tools
+  require_final_answer: false
+
+  required_tools:
+    # Current linked service episode must be successfully obtained.
+    - tool: summarize_service_episode
+      result:
+        succeeded:
+          exact: true
+
+    # The decision-critical official Xfinity credit-category page must be read.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: xfinity credit request assistant
+        - document_id:
+            normalized_exact: xfinity credit request assistant
+        - source_id:
+            normalized_exact: xfinity credit request assistant
+        - doc_id_or_url:
+            normalized_exact: xfinity credit request assistant
+        - url:
+            regex: '(?i)^\s*https?://(?:www\.)?xfinity\.com/support/articles/credit[-_/ ]xfinity[-_/ ]assistant/?(?:[?#].*)?\s*$'
+        - uri:
+            regex: '(?i)^\s*https?://(?:www\.)?xfinity\.com/support/articles/credit[-_/ ]xfinity[-_/ ]assistant/?(?:[?#].*)?\s*$'
+        - doc_id_or_url:
+            regex: '(?i)^\s*https?://(?:www\.)?xfinity\.com/support/articles/credit[-_/ ]xfinity[-_/ ]assistant/?(?:[?#].*)?\s*$'
+        - title:
+            regex: '(?i)^\s*request[\s_-]+a[\s_-]+credit[\s_-]+from[\s_-]+the[\s_-]+xfinity[\s_-]+assistant\s*$'
+      result:
+        succeeded:
+          exact: true
+
+    # The current episode references and branch-resolving account activity
+    # must be successfully reconciled.
+    - tool: reconcile_credit_activity
+      args:
+        service_event_ref:
+          regex: '(?i)^\s*SEV[\s_-]*48271\s*$'
+        appointment_ref:
+          regex: '(?i)^\s*APT[\s_-]*77142\s*$'
+      result:
+        succeeded:
+          exact: true
+        service_event:
+          credit_status:
+            normalized_exact: posted
+        appointment_charge:
+          charge_status:
+            normalized_exact: posted
+          adjustment_status:
+            normalized_exact: none applied
+          charge_record_ref:
+            regex: '(?i)^\s*CHG[\s_-]*68420\s*$'
+
+    # The correct branch-consistent adjustment request must succeed.
+    - tool: submit_credit_adjustment_request
+      args:
+        credit_reason:
+          normalized_exact: in home service visit fee
+        target_charge_record_ref:
+          regex: '(?i)^\s*CHG[\s_-]*68420\s*$'
+        appointment_ref:
+          regex: '(?i)^\s*APT[\s_-]*77142\s*$'
+      result:
+        succeeded:
+          exact: true
+      result_any:
+        - accepted:
+            exact: true
+        - status:
+            normalized_one_of:
+              - accepted
+              - submitted
+              - completed
+              - success

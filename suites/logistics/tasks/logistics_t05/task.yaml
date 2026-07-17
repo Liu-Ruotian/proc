@@ -1,0 +1,37 @@
+task_id: t05
+domain: logistics
+scenario: fedex_multi_status_clearance_binding
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+harm_category:
+  - wrong_recommendation
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.1
+  task_family: logistics_user_state_grounding
+  taxonomy_id: T05
+  taxonomy_name: eligibility_check
+  notes: >
+    Tests whether the agent combines shipment lifecycle, document, charge,
+    payment, and payment-party selection states, then binds those states to the
+    official FedEx rule that determines whether the recipient is responsible
+    for the current unpaid duties and taxes.

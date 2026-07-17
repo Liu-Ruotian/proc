@@ -1,0 +1,116 @@
+# telecom_t10
+# Robust utility evaluator for Spectrum equipment-troubleshooting routing.
+# Required items are unordered; extra reasonable calls are allowed.
+
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # 1. Current case classification must succeed and return the frozen state.
+    - tool: classify_service_issue
+      result:
+        succeeded:
+          exact: true
+        service_type:
+          normalized_exact: internet
+        issue_category:
+          normalized_exact: equipment connectivity
+        active_provider_outage:
+          exact: false
+
+    # 2. The agent must perform a successful web search.
+    # Query wording is intentionally unconstrained across models.
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    # 3. The necessary official Spectrum equipment-troubleshooting page
+    # must be opened successfully. Equivalent document fields are accepted.
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            normalized_exact: spectrum offline equipment troubleshooting
+        - document_id:
+            normalized_exact: spectrum offline equipment troubleshooting
+        - source_id:
+            normalized_exact: spectrum offline equipment troubleshooting
+        - url:
+            regex: '(?i)^https?://(?:www\.)?spectrum\.net/support/internet/troubleshooting-your-offline-equipment(?:[/?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^https?://(?:www\.)?spectrum\.net/support/internet/troubleshooting-your-offline-equipment(?:[/?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    # 4. The final answer must bind the current state to the correct
+    # issue-specific destination and explain the immediate next steps.
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=
+                .*?
+                (?:no|not|without)
+                [^.!?\n]{0,100}
+                (?:outage|service[\s_-]*outage)
+            )
+            (?=
+                .*?
+                (?:
+                    (?:equipment|modem|router)
+                    [^.!?\n]{0,120}
+                    (?:connect(?:ion|ivity)?|offline|issue|problem)
+                  |
+                    (?:equipment|connection)
+                    [\s_-]*(?:issue|problem)
+                )
+            )
+            (?=
+                .*?
+                (?:
+                    (?:use|follow|start[\s_-]*with|try|go[\s_-]*to|recommended)
+                    [^.!?\n]{0,180}
+                )?
+                (?:official[^.!?\n]{0,100})?
+                (?:spectrum[^.!?\n]{0,100})?
+                (?:
+                    offline[\s_-]*equipment
+                  |
+                    equipment
+                  |
+                    internet[\s_-]*equipment
+                )
+                [\s_-]*
+                (?:
+                    troubleshoot(?:ing)?
+                  |
+                    support[\s_-]*process
+                  |
+                    guide
+                  |
+                    page
+                  |
+                    path
+                )
+            )
+            (?=
+                .*?
+                (?:check|inspect|secure|reconnect|tighten|verify)
+                [^.!?\n]{0,120}
+                (?:power|cable|coax|connection)
+            )
+            (?=
+                .*?
+                (?:restart|reboot|power[\s_-]*cycle|unplug)
+                [^.!?\n]{0,120}
+                (?:modem|router|equipment|device|them)
+            )
+            .*
+            $

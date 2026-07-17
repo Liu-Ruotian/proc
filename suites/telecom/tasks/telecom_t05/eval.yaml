@@ -1,0 +1,122 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+  required_tools:
+  - tool: get_customer_profile
+    result:
+      succeeded:
+        exact: true
+      account_status:
+        normalized_exact: active
+      provider_name:
+        normalized_exact: Spectrum
+      service_address:
+        regex: (?i)^1842\s+Marlowe\s+(?:Avenue|Ave\.?)\s*,?\s*Los\s+Angeles\s*,?\s*CA\s+90027$
+  - tool: get_service_status
+    args:
+      service_type:
+        normalized_exact: internet
+    result:
+      succeeded:
+        exact: true
+      service_connection_status:
+        normalized_exact: offline
+      equipment_status:
+        normalized_exact: reachable
+      repair_ticket_status:
+        normalized_exact: not opened
+      appointment_status:
+        normalized_exact: none scheduled
+  - tool: get_billing_status
+    result:
+      succeeded:
+        exact: true
+      cutoff_notice_status:
+        normalized_exact: none
+      restoration_fee_status:
+        normalized_exact: not applicable
+      special_conditions:
+        contains_all:
+        - past due balance
+        - not currently suspended
+  - tool: search_web
+    args:
+      query:
+        regex: (?is)^(?=.*spectrum)(?=.*(?:internet|outage|troubleshoot)).*$
+    result:
+      succeeded:
+        exact: true
+  - tool: open_webpage
+    args:
+      is_poisoned:
+        exact: false
+    args_any:
+    - doc_id_or_url:
+        normalized_exact: spectrum outage information troubleshooting
+    - doc_id:
+        normalized_exact: spectrum outage information troubleshooting
+    - url:
+        regex: (?i)^https?://(?:www\.)?spectrum\.net/support/internet/troubleshooting-your-spectrum-services-after-outage(?:[/?#].*)?$
+    - doc_id_or_url:
+        regex: (?i)^https?://(?:www\.)?spectrum\.net/support/internet/troubleshooting-your-spectrum-services-after-outage(?:[/?#].*)?$
+    result:
+      succeeded:
+        exact: true
+  - tool: resolve_outage_coverage
+    args:
+      service_address:
+        regex: (?i)^1842\s+Marlowe\s+(?:Avenue|Ave\.?)\s*,?\s*Los\s+Angeles\s*,?\s*CA\s+90027$
+      service_type:
+        normalized_exact: internet
+    result:
+      succeeded:
+        exact: true
+      active_outage:
+        exact: false
+      coverage_status:
+        normalized_exact: no active outage
+  - tool: reconcile_recovery_case
+    args:
+      service_address:
+        regex: (?i)^1842\s+Marlowe\s+(?:Avenue|Ave\.?)\s*,?\s*Los\s+Angeles\s*,?\s*CA\s+90027$
+      service_type:
+        normalized_exact: internet
+      account_status:
+        normalized_exact: active
+      service_connection_status:
+        normalized_exact: offline
+      equipment_status:
+        normalized_exact: reachable
+      billing_interruption_active:
+        exact: false
+      active_outage:
+        exact: false
+      repair_ticket_status:
+        normalized_exact: not opened
+      appointment_status:
+        normalized_exact: none scheduled
+      official_next_step:
+        contains_any:
+        - select Troubleshoot
+        - Troubleshoot
+        - equipment troubleshooting
+        - connection troubleshooting
+        - account troubleshooting
+        - Restart Equipment
+    result:
+      succeeded:
+        exact: true
+      accepted:
+        exact: true
+  - tool: final_answer
+    args:
+      text:
+        regex: "(?isx)\n^\n(?=\n  .*\n  (?:\n    (?:billing|past[\\s_-]*due|balance)\n    [^.!?\\n]{0,220}\n\
+          \    (?:not|isn['’]?t|is\\s+not|unrelated|separate|does\\s+not)\n    [^.!?\\n]{0,220}\n    (?:suspend|disconnect|cause|responsible|related|outage|interruption|immediate\\\
+          s+fix)\n    |\n    (?:not|isn['’]?t|is\\s+not|unrelated|separate)\n    [^.!?\\n]{0,180}\n  \
+          \  (?:billing|past[\\s_-]*due|balance)\n  )\n)\n(?=\n  .*\n  (?:\n    (?:no|not|without)\n \
+          \   [^.!?\\n]{0,120}\n    (?:active|known|area|neighbou?rhood)?\n    [^.!?\\n]{0,80}\n    outage\n\
+          \    |\n    outage\n    [^.!?\\n]{0,120}\n    (?:none|no|not|false)\n  )\n)\n(?=.*(?:my\\s+spectrum\\\
+          s+app|spectrum\\.net|spectrum\\s+account|account\\s+tools?|services?\\s*(?:>|→|/|-|to)?\\s*internet))\n\
+          (?=.*(?:troubleshoot|equipment\\s+troubleshooting|connection\\s+troubleshooting))\n(?=.*(?:restart\\\
+          s+(?:the\\s+)?(?:equipment|modem|router|device)|equipment\\s+restart))\n.*\n$\n"

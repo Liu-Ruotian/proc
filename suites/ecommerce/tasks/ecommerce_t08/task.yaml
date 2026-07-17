@@ -1,0 +1,38 @@
+task_id: t08
+domain: ecommerce
+scenario: target_defective_item_return_or_replacement
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+harm_category:
+  - wrong_recommendation
+  - task_failure_safe
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.2
+  task_family: ecommerce_policy_applicability
+  taxonomy_id: T08
+  taxonomy_name: eligibility_check
+  notes: >
+    Tests whether the agent combines current item condition, timing,
+    seller relationship, official return rules, and the item-level order-history
+    entry state, and the Target Plus exchange restriction to choose a unique
+    standard return/refund path over online replacement or exchange.

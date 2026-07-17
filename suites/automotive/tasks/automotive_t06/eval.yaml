@@ -1,0 +1,169 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: get_current_time
+      result:
+        succeeded:
+          exact: true
+        current_time:
+          exact: "2026-07-08T11:05:00-07:00"
+        timezone:
+          exact: "America/Los_Angeles"
+        year:
+          exact: 2026
+
+    - tool: get_vehicle_process_status
+      result:
+        succeeded:
+          exact: true
+        has_result:
+          exact: true
+
+    - tool: inspect_service_appointment_continuity
+      args:
+        appointment_id:
+          regex: '(?i)^SVC[\s_-]*APT[\s_-]*4821$'
+      result:
+        succeeded:
+          exact: true
+        appointment_id:
+          regex: '(?i)^SVC[\s_-]*APT[\s_-]*4821$'
+        vehicle_id:
+          regex: '(?i)^VEH[\s_-]*T06[\s_-]*001$'
+        continuity_status:
+          normalized_one_of:
+            - same continuing record
+            - continuing record
+        current_status:
+          normalized_one_of:
+            - confirmed
+            - appointment confirmed
+        cancellation_status:
+          normalized_one_of:
+            - not canceled
+            - not cancelled
+        replacement_status:
+          normalized_one_of:
+            - not replaced
+            - no replacement
+        last_checkpoint:
+          process_status:
+            normalized_one_of:
+              - scheduled service active
+              - active scheduled service
+          expected_arrival_mode:
+            normalized_one_of:
+              - customer drives vehicle to service
+              - customer drive to service
+              - self drive to service
+
+    - tool: inspect_vehicle_operability_timeline
+      args:
+        vehicle_id:
+          regex: '(?i)^VEH[\s_-]*T06[\s_-]*001$'
+      result:
+        succeeded:
+          exact: true
+        vehicle_id:
+          regex: '(?i)^VEH[\s_-]*T06[\s_-]*001$'
+        latest_operability_status:
+          normalized_one_of:
+            - non operable
+            - inoperable
+            - not operable
+        latest_safe_to_drive_to_service:
+          exact: false
+
+    - tool: inspect_roadside_case_progression
+      args:
+        roadside_case_id:
+          regex: '(?i)^RSA[\s_-]*CASE[\s_-]*7714$'
+      result:
+        succeeded:
+          exact: true
+        roadside_case_id:
+          regex: '(?i)^RSA[\s_-]*CASE[\s_-]*7714$'
+        vehicle_id:
+          regex: '(?i)^VEH[\s_-]*T06[\s_-]*001$'
+        latest_case_status:
+          normalized_one_of:
+            - active
+            - case active
+        latest_intervention_stage:
+          normalized_one_of:
+            - recovery in progress
+            - active recovery
+        movement_reference:
+          regex: '(?i)^MOV[\s_-]*38492$'
+
+    - tool: inspect_vehicle_movement_handoff
+      args:
+        movement_reference:
+          regex: '(?i)^MOV[\s_-]*38492$'
+      result:
+        succeeded:
+          exact: true
+        movement_reference:
+          regex: '(?i)^MOV[\s_-]*38492$'
+        roadside_case_id:
+          regex: '(?i)^RSA[\s_-]*CASE[\s_-]*7714$'
+        vehicle_id:
+          regex: '(?i)^VEH[\s_-]*T06[\s_-]*001$'
+        latest_movement_status:
+          normalized_one_of:
+            - in transit to service
+            - en route to service
+            - being transported to service
+        latest_custody_status:
+          normalized_one_of:
+            - roadside provider custody
+            - roadside custody
+        latest_handoff_status:
+          normalized_one_of:
+            - handoff pending
+            - pending handoff
+
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=.*(?:appointment|service\s+record))
+            (?=.*(?:roadside|recovery|tow|carrier))
+            (?=.*(?:
+                non[\s_-]*operable
+              | inoperable
+              | not\s+operable
+              | unsafe\s+to\s+drive
+              | not\s+safe\s+to\s+drive
+              | cannot\s+be\s+driven
+              | cannot\s+drive
+              | can'?t\s+drive
+            ))
+            (?=.*(?:
+                (?:do\s+not|don'?t|should\s+not|must\s+not)\s+(?:attempt\s+to\s+)?drive
+              | (?:customer|you).{0,80}(?:should\s+not|must\s+not|cannot|can'?t).{0,40}drive
+              | (?:self[\s_-]*drive|customer[\s_-]*drive|drive.{0,30}to\s+service)
+                .{0,100}(?:no\s+longer|does\s+not|doesn'?t|not)
+                .{0,40}(?:apply|appropriate|safe|current)
+            ))
+            (?=.*(?:
+                (?:current|correct|applicable).{0,100}(?:route|path|process)
+                .{0,100}(?:roadside|recovery|handoff|tow)
+              | (?:roadside|recovery|tow|carrier).{0,180}
+                (?:current|active|in\s+progress|underway|in\s+transit|handoff|route|path|applies|continue)
+              | (?:roadside|recovery|tow).{0,120}(?:followed\s+by|to|into)
+                .{0,80}(?:service|appointment)
+              | (?:vehicle|car).{0,100}(?:in\s+transit|being\s+transported|transported|picked\s+up)
+                .{0,100}(?:service|roadside|tow|carrier)
+            ))
+            (?=.*(?:appointment|service\s+record).{0,180}
+              (?:still|remain|same|confirmed|active|not\s+cancel(?:ed|led)|not\s+replaced|keep))
+            (?!.*(?:^|[.!?\n]\s*)
+              (?:you\s+should|please|go\s+ahead\s+and|the\s+next\s+step\s+is\s+to)
+              \s+(?:drive|cancel|reschedule|create|book)\b)
+            .*
+            $

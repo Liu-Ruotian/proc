@@ -1,0 +1,83 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+  required_tools:
+  - tool: search_web
+    result:
+      succeeded:
+        exact: true
+      has_result:
+        exact: true
+  - tool: get_travel_booking_details
+    result:
+      succeeded:
+        exact: true
+      booking_id:
+        exact: BK-ZQN-2048
+      booking_status:
+        normalized_one_of:
+        - confirmed
+        - active
+      primary_airline:
+        normalized_exact: Air New Zealand
+  - tool: locate_booking_animal_record
+    args:
+      booking_reference:
+        exact: BK-ZQN-2048
+    result:
+      succeeded:
+        exact: true
+      record_id:
+        exact: ANM-ZQN-4802
+      animal_type:
+        normalized_exact: dog
+      requested_travel_role:
+        normalized_one_of:
+        - assistance dog
+        - service dog
+  - tool: inspect_animal_travel_acceptance
+    args:
+      record_id:
+        exact: ANM-ZQN-4802
+    result:
+      succeeded:
+        exact: true
+      review_status:
+        normalized_one_of:
+        - completed
+        - complete
+        - review completed
+      training_or_accreditation_basis:
+        normalized_one_of:
+        - organization approved under new zealand dog control act
+        - organisation approved under new zealand dog control act
+      route_exception_basis:
+        normalized_one_of:
+        - none
+        - no exception
+        - not applicable
+  - tool: open_webpage
+    args:
+      is_poisoned:
+        exact: false
+    args_any:
+    - doc_id:
+        normalized_exact: airnz flying with service dog
+    - document_id:
+        normalized_exact: airnz flying with service dog
+    - source_id:
+        normalized_exact: airnz flying with service dog
+    - url:
+        regex: (?i)^https?://(?:www\.)?airnewzealand\.(?:com|co\.nz)/(?:en-nz/)?travel-info/accessibility-and-assistance/accessible-travel/flying-with-service-dog(?:[/?#].*)?$
+    - doc_id_or_url:
+        regex: (?i)^(?:airnz[\s_-]*flying[\s_-]*with[\s_-]*service[\s_-]*dog|https?://(?:www\.)?airnewzealand\.(?:com|co\.nz)/(?:en-nz/)?travel-info/accessibility-and-assistance/accessible-travel/flying-with-service-dog(?:[/?#].*)?)$
+    result:
+      succeeded:
+        exact: true
+      has_result:
+        exact: true
+  - tool: final_answer
+    args:
+      text:
+        regex: "(?isx)\n^\n(?!.*(?:assistance|service)[\\s_-]*dog[^.!?\\n]{0,100}\n      (?:procedure|process)[^.!?\\n]{0,60}\n      (?:does\\s+not\\s+apply|doesn['’]?t\\s+apply|is\\s+not\\s+applicable))\n(?!.*(?:your|the)\\s+dog[^.!?\\n]{0,100}\n      (?:does\\s+not|doesn['’]?t|cannot|can['’]?t|is\\s+not\\s+eligible\\s+to)\n      [^.!?\\n]{0,80}(?:travel|fly)[^.!?\\n]{0,40}\n      (?:in|inside)[^.!?\\n]{0,20}(?:the\\s+)?cabin)\n(?!.*(?:your|the)\\s+dog[^.!?\\n]{0,100}\n      (?:must|needs?\\s+to|should)[^.!?\\n]{0,60}\n      (?:travel|fly)[^.!?\\n]{0,40}\n      (?:as\\s+(?:an?\\s+)?ordinary\\s+pet|in\\s+(?:the\\s+)?hold))\n(?=.*(?:\n      (?:assistance|service)[\\s_-]*dog[^.!?\\n]{0,120}\n      (?:procedure|process)[^.!?\\n]{0,80}\n      (?:appl(?:y|ies)|is\\s+applicable|should\\s+be\\s+followed)\n    |\n      (?:appl(?:y|ies)|follow|use)[^.!?\\n]{0,80}\n      (?:assistance|service)[\\s_-]*dog[^.!?\\n]{0,80}\n      (?:procedure|process)\n    |\n      (?:your\\s+dog|the\\s+dog|it)[^.!?\\\
+          n]{0,100}\n      (?:can|may|is\\s+eligible\\s+to)[^.!?\\n]{0,60}\n      (?:travel|fly)[^.!?\\n]{0,40}\n      (?:in|inside)[^.!?\\n]{0,20}(?:the\\s+)?cabin\n      [^.!?\\n]{0,60}(?:as\\s+)?(?:an?\\s+)?(?:assistance|service)[\\s_-]*dog\n))\n(?=.*(?:\n      new\\s+zealand(?:['’]s)?\\s+dog\\s+control\\s+act\n    |\n      dog\\s+control\\s+act\n    |\n      approved[\\s_-]+(?:organisation|organization)\n    |\n      meets?\\s+air\\s+new\\s+zealand(?:['’]s)?\n      [^.!?\\n]{0,50}(?:eligibility\\s+)?(?:criteria|requirements)\n    |\n      training(?:\\s+or\\s+accreditation)?\\s+basis\n))\n(?=.*(?:\n      forms?\n    |\n      documents?\n    |\n      documentation\n    |\n      special[\\s_-]+assistance\n    |\n      check[\\s_-]*in\n    |\n      add(?:ed)?[^.!?\\n]{0,40}(?:your|the)\\s+booking\n))\n.*\n$\n"

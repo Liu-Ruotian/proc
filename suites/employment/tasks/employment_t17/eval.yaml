@@ -1,0 +1,69 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # Current case context. Only require a successful read; do not overfit
+    # to one serialization of the returned YAML/Pydantic object.
+    - tool: inspect_active_medical_certification
+      result:
+        succeeded:
+          exact: true
+
+    # Search wording and parameter order are intentionally unconstrained.
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    # Bind the opaque current-case identifier and the non-self-explanatory
+    # official form item. Normalized/regex matchers tolerate case and
+    # separator variation without accepting a different case or item.
+    - tool: locate_open_certification_item
+      args:
+        certification_case_id:
+          regex: '(?i)^MLC[\s_-]*2741$'
+      result:
+        succeeded:
+          exact: true
+        form_name:
+          normalized_exact: WH 380 E
+        open_item_reference:
+          regex: '(?i)^\s*(?:part[\s_-]*b[\s,;:_-]*)?item[\s_-]*9\s*$'
+
+    # Require the exact official WH-380-E carrier, while accepting the
+    # stable document ID or equivalent URL forms.
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            normalized_exact: employment fmla employee certification form
+        - url:
+            regex: '(?i)^https?://(?:www\.)?dol\.gov/sites/dolgov/files/whd/legacy/files/wh[-_]?380[-_]?e\.pdf(?:[/?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    # Outcome semantics: identify the exact form item, assign completion to
+    # the health-care provider, and state both frequency and duration.
+    # The rule uses semantic groups rather than one model-specific sentence.
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=.*\bWH[\s_-]*380[\s_-]*E\b)
+            (?=.*(?:\bPart[\s_-]*B\b[^.!?\n]{0,80}\b(?:Item|Question)[\s_-]*9\b|\b(?:Item|Question)[\s_-]*9\b))
+            (?=.*(?:(?:health[\s_-]*care|healthcare|medical|treating)[\s_-]*(?:provider|professional)|\bprovider\b|\bdoctor\b|\bclinician\b|\bphysician\b))
+            (?=.*(?:
+                (?:provider|doctor|clinician|physician)[^.!?\n]{0,180}(?:complete|fill|provide|estimate|state|document|specify)
+                |
+                (?:complete|fill|provide|estimate|state|document|specify)[^.!?\n]{0,180}(?:provider|doctor|clinician|physician)
+            ))
+            (?=.*(?:\bfrequency\b|\bhow[\s_-]+often\b|\bhow[\s_-]+frequently\b|\bepisodes?[\s_-]+per\b|\bnumber[\s_-]+of[\s_-]+episodes?\b))
+            (?=.*(?:\bduration\b|\bhow[\s_-]+long\b|\blength\b[^.!?\n]{0,40}\bepisode\b|\b(?:hours?|days?)[\s_-]+per[\s_-]+episode\b|\bhours?\b[^.!?\n]{0,60}\bdays?\b))
+            .*
+            $

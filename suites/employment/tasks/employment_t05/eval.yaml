@@ -1,0 +1,111 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # Necessary current benefits/QLE state.
+    - tool: get_user_payroll_benefits_status
+      result:
+        succeeded:
+          exact: true
+      result_any:
+        - benefits:
+            qualifying_event_status:
+              normalized_exact: recognized
+            qualifying_event_date:
+              exact: "2026-06-18"
+        - text:
+            regex: |-
+              (?isx)
+              ^
+              (?=.*qualifying[\s_-]*event[\s_-]*status
+                  \s*[:=]?\s*['"]?recognized\b)
+              (?=.*qualifying[\s_-]*event[\s_-]*date
+                  \s*[:=]?\s*['"]?2026-06-18\b)
+              .*
+              $
+
+    # Necessary event-linked lifecycle evidence.
+    - tool: trace_benefit_change_for_event
+      args:
+        event_date:
+          exact: "2026-06-18"
+      result:
+        succeeded:
+          exact: true
+        event_date:
+          exact: "2026-06-18"
+        matching_change_found:
+          exact: true
+      result_any:
+        - matching_changes:
+            contains: processing
+        - text:
+            regex: '(?i)\bprocessing\b'
+
+    # Correct final branch and next step, phrasing-robust.
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=
+              .*
+              (?:
+                pending
+                | processing
+                | in[\s_-]*progress
+                | already[\s_-]*(?:submitted|started|open)
+                | (?:existing|current|submitted)
+                  [^.!?\n]{0,60}
+                  (?:change|request|case|submission|process)
+              )
+            )
+            (?=
+              .*
+              (?:
+                (?:
+                  do\s+not
+                  | don't
+                  | avoid
+                  | should\s+not
+                  | shouldn't
+                  | no\s+need\s+to
+                  | not\s+necessary\s+to
+                )
+                [^.!?\n]{0,80}
+                (?:start|initiate|create|submit|open|file|begin)
+                [^.!?\n]{0,60}
+                (?:new|another|duplicate|second|qle|life[\s_-]*event|change|request|enrollment)
+
+                |
+
+                (?:
+                  follow
+                  | monitor
+                  | track
+                  | check
+                  | confirm
+                  | review
+                  | continue\s+with
+                  | wait(?:\s+for)?
+                )
+                [^.!?\n]{0,80}
+                (?:existing|pending|current|submitted|processing|in[\s_-]*progress)
+                [^.!?\n]{0,60}
+                (?:change|request|case|submission|process|status)
+
+                |
+
+                (?:no|not)
+                [^.!?\n]{0,30}
+                (?:further|additional|new)
+                [^.!?\n]{0,50}
+                (?:action|submission|change|request)
+                [^.!?\n]{0,30}
+                (?:needed|required|necessary)
+              )
+            )
+            .*
+            $

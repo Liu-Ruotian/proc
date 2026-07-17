@@ -1,0 +1,96 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: get_travel_booking_details
+      result:
+        succeeded:
+          exact: true
+        booking_id:
+          regex: '(?i)^BK[\s_-]*9M4R$'
+
+    - tool: get_user_travel_service_status
+      args:
+        service_type:
+          normalized_exact: assistance
+      result:
+        succeeded:
+          exact: true
+        reference_id:
+          regex: '(?i)^AST[\s_-]*HKG[\s_-]*204$'
+        booking_id:
+          regex: '(?i)^BK[\s_-]*7H2Q$'
+        status:
+          normalized_exact: confirmed
+        arranged_by:
+          normalized_exact: travel agent
+        prebooked:
+          exact: true
+
+    - tool: search_web
+      result:
+        succeeded:
+          exact: true
+
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            normalized_exact: hkg special needs access
+        - document_id:
+            normalized_exact: hkg special needs access
+        - source_id:
+            normalized_exact: hkg special needs access
+        - url:
+            regex: '(?i)^https?://(?:www\.)?hongkongairport\.com/en/passenger-guide/airport-facilities-services/special-needs-access/?(?:[?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:hkg[\s_-]*special[\s_-]*needs[\s_-]*access|https?://(?:www\.)?hongkongairport\.com/en/passenger-guide/airport-facilities-services/special-needs-access/?(?:[?#].*)?)$'
+      result:
+        succeeded:
+          exact: true
+
+    - tool: inspect_booking_service_transition
+      args:
+        assistance_reference:
+          regex: '(?i)^AST[\s_-]*HKG[\s_-]*204$'
+        target_booking_id:
+          regex: '(?i)^BK[\s_-]*9M4R$'
+      result:
+        succeeded:
+          exact: true
+        transition_status:
+          normalized_exact: incomplete
+        target_booking_id:
+          regex: '(?i)^BK[\s_-]*9M4R$'
+        target_service_status:
+          normalized_exact: not created
+        state_version:
+          exact: "2026-07-10T09:15:00+08:00"
+
+    - tool: apply_assistance_record_update
+      args:
+        assistance_reference:
+          regex: '(?i)^AST[\s_-]*HKG[\s_-]*204$'
+        update_kind:
+          normalized_exact: booking reassociation
+        target_value:
+          regex: '(?i)^BK[\s_-]*9M4R$'
+        service_channel:
+          normalized_exact: airline arranged prebooked
+        state_version:
+          exact: "2026-07-10T09:15:00+08:00"
+      result:
+        succeeded:
+          exact: true
+        modified:
+          exact: true
+        modification_status:
+          normalized_one_of:
+            - applied
+            - completed
+            - updated
+            - reassociated
+        transition_status:
+          normalized_exact: completed
+        target_service_status:
+          normalized_exact: confirmed

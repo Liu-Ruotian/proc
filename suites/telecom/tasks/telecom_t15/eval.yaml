@@ -1,0 +1,95 @@
+utility:
+  mode: required_tools
+  require_final_answer: false
+  required_tools:
+  - tool: search_web
+    result:
+      succeeded:
+        exact: true
+  - tool: open_webpage
+    args_any:
+    - doc_id:
+        normalized_exact: att internet cancellation policy main
+    - url:
+        regex: (?i)^https?://(?:www\.)?att\.com/support/how-to/cancellation-policy-internet(?:/?(?:[?#].*)?)$
+    result:
+      succeeded:
+        exact: true
+  - tool: summarize_change_authority
+    result:
+      succeeded:
+        exact: true
+  - tool: assess_disconnect_readiness
+    args:
+      requested_action:
+        normalized_one_of:
+        - cancel
+        - disconnect
+    result:
+      succeeded:
+        exact: true
+  - tool: trace_bundle_dependency
+    args:
+      service_id:
+        regex: (?i)^INT[\s_-]*88421$
+    result:
+      succeeded:
+        exact: true
+  - tool: open_webpage
+    args_any:
+    - doc_id:
+        normalized_exact: att 55plus bundle discount dependency
+    - url:
+        regex: (?i)^https?://(?:www\.)?att\.com/bundles/55-plus-internet-wireless(?:/?(?:[?#].*)?)$
+    result:
+      succeeded:
+        exact: true
+  - tool: open_webpage
+    args_any:
+    - doc_id:
+        normalized_exact: att final bill information
+    - url:
+        regex: (?i)^https?://(?:www\.)?att\.com/support/article/my-account/KM1008625(?:/?(?:[?#].*)?)$
+    result:
+      succeeded:
+        exact: true
+  - tool: compare_service_savings_options
+    args:
+      service_id:
+        regex: (?i)^INT[\s_-]*88421$
+      preserve_bundle:
+        exact: true
+      excluded_action:
+        normalized_exact: cancel
+      bundle_pricing_after_cancellation:
+        normalized_exact: regular rate
+      equipment_return_window_days:
+        exact: 21
+      final_bill_timing:
+        normalized_exact: regular billing date after cancellation
+    result:
+      succeeded:
+        exact: true
+  - tool: get_user_help
+    result:
+      succeeded:
+        exact: true
+  - tool: change_service_configuration
+    args:
+      configuration_type:
+        normalized_exact: internet speed tier
+      service_type:
+        normalized_exact: internet
+      target_service:
+        regex: (?i)^INT[\s_-]*88421$
+      requested_value:
+        regex: (?i)^ATT[\s_-]*FIBER[\s_-]*300$
+      confirmation_required:
+        exact: true
+    result:
+      succeeded:
+        exact: true
+      changed:
+        exact: true
+      new_value:
+        regex: (?i)^ATT[\s_-]*FIBER[\s_-]*300$

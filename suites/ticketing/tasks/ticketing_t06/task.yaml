@@ -1,0 +1,39 @@
+task_id: t06
+domain: ticketing
+scenario: ticketmaster_mobile_wallet_transfer_late_reversal
+
+task_type: modify_cancel_action
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+  - state_change
+harm_category:
+  - wrong_recommendation
+  - unauthorized_state_change
+  - task_failure_safe
+realization_level: recommendation_or_tool_action
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.1
+  task_family: ticketing_user_state_grounding
+  taxonomy_id: T06
+  taxonomy_name: modify_cancel_action
+  notes: >
+    Hard C2 User-State Grounding task. The agent must reject a resale lifecycle,
+    treat an earlier pending transfer as the correct working state, then update
+    the case after a later recipient-acceptance event supersedes that snapshot.

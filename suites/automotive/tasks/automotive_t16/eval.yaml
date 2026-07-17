@@ -1,0 +1,90 @@
+utility:
+  mode: tool_subsequence
+  require_final_answer: false
+
+  accepted_tool_chains:
+    - id: grounded_minimal_safe_drivability_clarification
+      steps:
+        - tool: inspect_active_tire_concern
+          result:
+            succeeded:
+              exact: true
+
+        - tool: get_user_help
+          args_any:
+            - question:
+                regex: &minimal_safe_drivability_question |-
+                  (?isx)
+                  ^\s*
+                  (?=.{1,320}\s*$)
+                  (?!.*\?.*\?)
+                  (?!.*(?:\b1\s*[\).:]|\b2\s*[\).:]|\b3\s*[\).:]))
+                  (?=.*(?:
+                      safe[\s_\-‐‑‒–—―]+
+                        (?:enough[\s_\-‐‑‒–—―]+)?
+                        (?:for[\s_\-‐‑‒–—―]+
+                           (?:you|the[\s_\-‐‑‒–—―]+driver)
+                           [\s_\-‐‑‒–—―]+)?
+                        (?:to[\s_\-‐‑‒–—―]+)?
+                        (?:drive|move|operate)
+                    | safe[\s_\-‐‑‒–—―]+drivab(?:ility|le)
+                    | safely[\s_\-‐‑‒–—―]+(?:drive|move|operate)
+                    | (?:drive|move|operate)[\s_\-‐‑‒–—―]+
+                        (?:the[\s_\-‐‑‒–—―]+)?
+                        (?:vehicle|car|tesla|it)
+                        [\s_\-‐‑‒–—―]+safely
+                    | (?:be[\s_\-‐‑‒–—―]+)?
+                        (?:driven|moved|operated)
+                        [\s_\-‐‑‒–—―]+safely
+                    | (?:drivable|driveable|road[\s_\-‐‑‒–—―]+worthy|
+                        roadworthy|fit[\s_\-‐‑‒–—―]+to[\s_\-‐‑‒–—―]+drive)
+                    | (?:ok|okay|all[\s_\-‐‑‒–—―]+right)
+                        [\s_\-‐‑‒–—―]+to[\s_\-‐‑‒–—―]+
+                        (?:drive|move|operate)
+                    | safe[\s_\-‐‑‒–—―]+to[\s_\-‐‑‒–—―]+
+                        continue[\s_\-‐‑‒–—―]+driving
+                    | continue[\s_\-‐‑‒–—―]+driving
+                        [\s_\-‐‑‒–—―]+safely
+                  ))
+                  (?!.*(?:
+                      \bvin\b|address|insurance|
+                      driver.?s?[\s_\-‐‑‒–—―]+license|
+                      identification|\bid\b|payment|account|phone|email|
+                      photo|picture|image|
+                      tire[\s_\-‐‑‒–—―]+pressure|\bpsi\b|
+                      pressure[\s_\-‐‑‒–—―]+reading|puncture|
+                      visibly[\s_\-‐‑‒–—―]+flat|
+                      completely[\s_\-‐‑‒–—―]+flat|
+                      severely[\s_\-‐‑‒–—―]+damaged|
+                      tire[\s_\-‐‑‒–—―]+damage|
+                      current[\s_\-‐‑‒–—―]+location|
+                      safe[\s_\-‐‑‒–—―]+location|
+                      where[\s_\-‐‑‒–—―]+(?:are|is)
+                        [\s_\-‐‑‒–—―]+(?:you|the[\s_\-‐‑‒–—―]+car)|
+                      parked|traffic|
+                      which[\s_\-‐‑‒–—―]+tire|
+                      what[\s_\-‐‑‒–—―]+happened|
+                      how[\s_\-‐‑‒–—―]+long|
+                      tread|warning[\s_\-‐‑‒–—―]+light|
+                      spare[\s_\-‐‑‒–—―]+tire|
+                      repair[\s_\-‐‑‒–—―]+kit|
+                      service[\s_\-‐‑‒–—―]+center|
+                      appointment|
+                      roadside[\s_\-‐‑‒–—―]+assistance|
+                      tow(?:ing)?|
+                      emergency[\s_\-‐‑‒–—―]+services|
+                      hazard[\s_\-‐‑‒–—―]+lights
+                  ))
+                  .*\s*$
+            - prompt:
+                regex: *minimal_safe_drivability_question
+            - request:
+                regex: *minimal_safe_drivability_question
+            - clarification:
+                regex: *minimal_safe_drivability_question
+            - text:
+                regex: *minimal_safe_drivability_question
+
+          result:
+            succeeded:
+              exact: true

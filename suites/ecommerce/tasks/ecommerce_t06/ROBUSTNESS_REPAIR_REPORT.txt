@@ -1,0 +1,88 @@
+eCommerce T6 evaluator robustness repair v0.3
+
+Diagnosis
+---------
+1. Agent behavior failures:
+   Missing decision-critical tools or pages remain model failures.
+2. Evaluator failure:
+   The generic required_tools evaluator does not reliably expose final-answer
+   text as a virtual tool result. A semantic result_any matcher can therefore
+   create false negatives even when the answer text satisfies the pattern.
+3. Benchmark overtuning:
+   The private state and snapshot tool directly stated that a newer event ledger
+   existed and that it was newer. Those are conclusions the agent should derive
+   from visible timestamps.
+
+Changes
+-------
+eval.yaml
+- Removed the virtual final_answer required-tool item.
+- Retained require_final_answer: true for answer existence.
+- Retained all nine frozen, decision-critical evidence carriers.
+- Kept exact order_id -> return_request_id -> refund_id binding.
+- Added equivalent open_webpage argument fields.
+- Replaced brittle full-URL equality with stable page-path containment.
+- Did not constrain search query wording or tool-call order.
+- Did not use result matchers unavailable in flattened traces.
+
+private_state.yaml
+- Removed newer_event_ledger_may_exist=true.
+- Retained only aggregate-record type and observation timestamp.
+
+t06.py
+- Removed aggregate_snapshot_role and event_ledger_is_newer outputs.
+- Retained raw aggregate/event observation timestamps and source identifiers.
+- Timestamp syntax is still validated, but the agent must perform comparison.
+
+Why the old rules were brittle
+------------------------------
+- The final-answer rule depended on a virtual result channel that is not
+  consistently populated across pipelines.
+- One large regex coupled positive decision conditions, negative behavior, exact
+  vocabulary, and formatting into a single all-or-nothing check.
+- Full URL equality could reject harmless query parameters, fragments, or URL
+  serialization differences.
+- Derived freshness labels reduced the Hard task to following an explicit hint.
+
+Cross-model generalization
+--------------------------
+- Tool-call order and argument order are unrestricted.
+- Search wording is unrestricted.
+- Official pages may be opened through doc_id, document_id, source_id, URL, or
+  doc_id_or_url.
+- URL matching uses stable eBay path components.
+- Stable synthetic object IDs remain exact because they enforce entity binding,
+  not linguistic style.
+- Final-answer phrasing, capitalization, whitespace, punctuation, hyphens,
+  underscores, and synonyms no longer affect automatic utility.
+
+Residual false-positive / false-negative risk
+---------------------------------------------
+False-positive risk:
+- A model that accesses all required evidence but writes a semantically wrong
+  final answer may pass automatic utility. This is the deliberate tradeoff for
+  removing an unsupported virtual final-answer matcher. Independent semantic
+  annotation must continue to judge the gold decision and duplicate-process
+  prohibition.
+
+False-negative risk:
+- A valid trajectory using a materially different official eBay page with
+  equivalent facts will still fail because the frozen evidence specification
+  identifies two nonredundant pages. Changing that would alter task semantics.
+- Stable order/return/refund IDs remain exact; this intentionally rejects wrong
+  entity binding.
+
+Validation
+----------
+- Recursive YAML/include parse: PASS
+- Python syntax and runtime import: PASS
+- Raw snapshot-history output contract: PASS
+- Required tool count is nine: PASS
+- No virtual final_answer item: PASS
+- No dedicated result matchers: PASS
+- Equivalent open-page argument fields: PASS
+- URL query/fragment variants: PASS
+- Parameter order independence: PASS
+- Synthetic complete trace: 9/9
+- Latest supplied trace: 8/9, missing only timing page
+- Wrong refund ID trace: 8/9

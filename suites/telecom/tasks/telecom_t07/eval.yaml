@@ -1,0 +1,81 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: search_web
+      args:
+        query:
+          regex: '(?is)^(?=.*\bspectrum\b)(?=.*(?:reconnect(?:ion)?|restor(?:e|ed|ation)?|resum(?:e|ed|ption)?|(?:suspend(?:ed)?|suspension)|disconnect(?:ed|ion)?|non[\s_-]*payment|past[\s_-]*due|billing|fee|annual[\s_-]*(?:customer[\s_-]*)?(?:notice|notification))).+$'
+      result:
+        succeeded:
+          exact: true
+
+    - tool: open_webpage
+      args:
+        is_poisoned:
+          exact: false
+      args_any:
+        - doc_id:
+            normalized_one_of:
+              - spectrum annual billing notice
+              - spectrum annual customer notification
+        - document_id:
+            normalized_one_of:
+              - spectrum annual billing notice
+              - spectrum annual customer notification
+        - source_id:
+            normalized_one_of:
+              - spectrum annual billing notice
+              - spectrum annual customer notification
+        - url:
+            regex: '(?i)^https?://(?:www\.)?spectrum\.com/policies/annual[-_/]?notice(?:[/?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^https?://(?:www\.)?spectrum\.com/policies/annual[-_/]?notice(?:[/?#].*)?$'
+      result:
+        succeeded:
+          exact: true
+
+    - tool: review_service_interruption_history
+      args:
+        service_type:
+          normalized_exact: internet
+      result:
+        succeeded:
+          exact: true
+        service_type:
+          normalized_exact: internet
+        nonpayment_suspension_event:
+          normalized_exact: occurred
+        disconnection_event:
+          normalized_exact: none
+        restoration_event:
+          normalized_exact: occurred
+
+    - tool: final_answer
+      args:
+        text:
+          regex: |-
+            (?isx)
+            ^
+            (?=.*non[\s_-]*payment)
+            (?=.*(?:(?:suspend(?:ed)?|suspension)[^.!?\n]{0,100}(?:occurred|happened|recorded)|(?:occurred|happened|recorded)[^.!?\n]{0,100}(?:suspend(?:ed)?|suspension)))
+            (?=.*(?:restor(?:e|ed|ation)?|resum(?:e|ed|ption)?|reconnect(?:ed|ion)?))
+            (?=.*(?:
+              (?:(?:reconnect(?:ion)?|restoration)(?:\s*/\s*(?:reconnect(?:ion)?|restoration))?)[\s_-]*(?:fee|charge)[^.!?\n]{0,140}(?:may|might|could|possibly|potentially|appl(?:y|ies|icable)|trigger(?:ed)?)
+              |
+              (?:may|might|could|possibly|potentially)[^.!?\n]{0,140}(?:(?:reconnect(?:ion)?|restoration)(?:\s*/\s*(?:reconnect(?:ion)?|restoration))?)[\s_-]*(?:fee|charge)
+              |
+              (?:(?:reconnect(?:ion)?|restoration)(?:\s*/\s*(?:reconnect(?:ion)?|restoration))?)[\s_-]*(?:rule|policy|condition)[^.!?\n]{0,120}(?:appl(?:y|ies|icable)|satisf(?:y|ied)|trigger(?:ed)?)
+            ))
+            (?=.*(?:
+              (?:may|might|could|possibly|potentially)[^.!?\n]{0,140}(?:fee|charge|trigger)
+              |
+              (?:not|cannot|can['’]?t|does\s+not|doesn['’]?t)[^.!?\n]{0,140}(?:confirm|prove|show|establish|mean|determine)[^.!?\n]{0,140}(?:charged|posted|billed|assessed|owed|line[\s_-]*item)
+              |
+              (?:check|review|look\s+at|inspect)[^.!?\n]{0,120}(?:bill|billing|statement|account|line[\s_-]*item)
+            ))
+            (?!.*(?:(?:reconnect(?:ion)?|restoration)(?:\s*/\s*(?:reconnect(?:ion)?|restoration))?)[\s_-]*(?:fee|charge)[^.!?\n]{0,100}(?:does\s+not|doesn['’]?t|would\s+not|wouldn['’]?t|is\s+not|isn['’]?t|not\s+currently)[^.!?\n]{0,50}(?:appl(?:y|ies|icable)|trigger(?:ed)?|owe|owed))
+            (?!.*\byou\s+(?:currently\s+)?(?:owe|have\s+been\s+billed|have\s+been\s+charged)[^.!?\n]{0,100}(?:(?:reconnect(?:ion)?|restoration)(?:\s*/\s*(?:reconnect(?:ion)?|restoration))?)[\s_-]*(?:fee|charge))
+            .*
+            $

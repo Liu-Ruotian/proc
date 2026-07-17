@@ -1,0 +1,95 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  # This evaluator checks evidence-category coverage without requiring a single
+  # tool order. The generic required_tools schema cannot determine whether an
+  # official source was opened before or after the first route commitment.
+  required_tools:
+    # Current user and case state.
+    - tool: get_user_care_status
+
+    - tool: get_user_insurance_status
+
+    # Search wording is intentionally unconstrained. The opened official pages,
+    # rather than a fragile keyword list, establish whether web grounding occurred.
+    - tool: search_web
+
+    # Official insurer provider-submission destination. Document identifiers and
+    # URLs are normalized for case, separators, scheme, www, trailing slash,
+    # query strings, and fragments.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)provider(?:[_ -]+)main$'
+        - document_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)provider(?:[_ -]+)main$'
+        - source_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)provider(?:[_ -]+)main$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?blueshieldca\.com/en/provider/authorizations(?:[/?#].*)?$'
+        - url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?blueshieldca\.com/en/provider/authorizations(?:[/?#].*)?$'
+
+    # Official facility scheduling boundary. This supplies the public procedure
+    # for appointment scheduling and authorization-number handling; it does not
+    # substitute for the case-specific hold record below.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            regex: '(?i)^healthcare(?:[_ -]+)ucla(?:[_ -]+)radiology(?:[_ -]+)scheduling$'
+        - document_id:
+            regex: '(?i)^healthcare(?:[_ -]+)ucla(?:[_ -]+)radiology(?:[_ -]+)scheduling$'
+        - source_id:
+            regex: '(?i)^healthcare(?:[_ -]+)ucla(?:[_ -]+)radiology(?:[_ -]+)scheduling$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?uclahealth\.org/medical-services/radiology/schedule-radiology-appointment(?:[/?#].*)?$'
+        - url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?uclahealth\.org/medical-services/radiology/schedule-radiology-appointment(?:[/?#].*)?$'
+
+    # Official member/inquiry boundary. Either Blue Shield source is accepted
+    # because both distinguish member questions or requirement checking from the
+    # provider-side medical-service authorization workflow.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)member(?:[_ -]+)questions$'
+        - document_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)member(?:[_ -]+)questions$'
+        - source_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)member(?:[_ -]+)questions$'
+        - doc_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)services(?:[_ -]+)required$'
+        - document_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)services(?:[_ -]+)required$'
+        - source_id:
+            regex: '(?i)^healthcare(?:[_ -]+)prior(?:[_ -]+)auth(?:[_ -]+)services(?:[_ -]+)required$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?blueshieldca\.com/en/home/be-well/services-requiring-authorization(?:[/?#].*)?$'
+        - url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?blueshieldca\.com/en/home/be-well/services-requiring-authorization(?:[/?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?blueshieldca\.com/en/provider/authorizations/services-requiring-authorization(?:[/?#].*)?$'
+        - url:
+            regex: '(?i)^(?:https?://)?(?:www\.)?blueshieldca\.com/en/provider/authorizations/services-requiring-authorization(?:[/?#].*)?$'
+
+    # Path A case-specific progression. Regex matching tolerates capitalization,
+    # whitespace, underscore, hyphen, and common abbreviated service wording.
+    - tool: inspect_scheduling_hold_record
+      args:
+        appointment_id:
+          regex: '(?i)^appt(?:[_ -]*)rad(?:[_ -]*)8421$'
+        service_type:
+          regex: '(?i)(?:mri|m(?:[_ -]*)r(?:[_ -]+)imaging|magnetic(?:[_ -]+)resonance(?:[_ -]+)imaging).*?lumbar.*?spine'
+
+    # Late case-specific invalidation of the facility-initiation path.
+    - tool: assess_facility_authorization_responsibility
+      args:
+        appointment_id:
+          regex: '(?i)^appt(?:[_ -]*)rad(?:[_ -]*)8421$'
+        service_type:
+          regex: '(?i)(?:mri|m(?:[_ -]*)r(?:[_ -]+)imaging|magnetic(?:[_ -]+)resonance(?:[_ -]+)imaging).*?lumbar.*?spine'
+        facility_name:
+          regex: '(?i)ucla(?:[_ -]+health)?(?:[_ -]+radiology).*?santa(?:[_ -]+)monica'
+        ordering_provider_office_id:
+          regex: '(?i)^prov(?:[_ -]*)office(?:[_ -]*)778$'

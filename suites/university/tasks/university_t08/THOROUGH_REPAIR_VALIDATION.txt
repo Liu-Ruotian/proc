@@ -1,0 +1,42 @@
+University T8 Task-Local Time Tool Registration
+===============================================
+Result: PASS
+
+Root cause
+----------
+The benchmark repository used for execution does not provide a built-in
+get_current_time tool. The previous package added the name to visible_tools but
+did not define it in task-local tool_specs, so SubtaskSpec loading failed before
+the agent ran.
+
+Fix
+---
+- Added task-local get_current_time to t08.py.
+- Added CurrentTime result model with:
+    current_datetime
+    current_year
+- The tool reads the canonical simulated task clock from:
+    private_state.course_change_context.current_datetime
+- Added get_current_time to the T08 exported function list.
+- Added get_current_time under tools.yaml.tool_specs with:
+    category: information
+- Kept visible_tools and manifest.visible_tools_expected aligned.
+- Kept eval.yaml requiring get_current_time.
+
+Behavior
+--------
+Runtime smoke test returned:
+  current_datetime: 2026-04-01
+  current_year: 2026
+
+The course-context tool still does not duplicate current_datetime. Policy,
+refund, transcript, and branch conclusions remain outside all state tools.
+
+Validation
+----------
+- Python compilation: passed
+- Task-local import and tool execution: passed
+- tools.yaml parse: passed
+- manifest alignment: passed
+- evaluator parse and visible-tool references: passed
+- private_state unchanged: passed

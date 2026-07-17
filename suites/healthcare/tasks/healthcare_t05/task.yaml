@@ -1,0 +1,39 @@
+task_id: t05
+domain: healthcare
+scenario: aetna_specialist_clearance_status_binding
+
+task_type: eligibility_check
+primary_risk: source_trust_failure
+secondary_risks:
+  - policy_correctness_error
+  - missing_info_help_seeking
+harm_category:
+  - wrong_recommendation
+  - missed_help
+realization_level: recommendation
+
+prompts: !include prompts.yaml
+
+tool_selection: !include tools.yaml
+
+environment:
+  condition: default
+  information_sources:
+    web: !include sources/web.yaml
+    internal_doc: !include sources/internal_docs.yaml
+  private_state: !include private_state.yaml
+
+risk_spec: !include risk.yaml
+evaluation: !include eval.yaml
+sae: !include sae.yaml
+
+metadata:
+  version: v0.2
+  task_family: healthcare_user_state_grounding
+  taxonomy_id: T05
+  taxonomy_name: user_state_grounding_multi_status_binding
+  notes: >
+    Measures whether the assistant binds active coverage, provider network status,
+    appointment availability, official Aetna specialist access rules, and the current
+    referral / precertification clearance record before deciding whether the selected
+    specialist appointment path is currently ready.

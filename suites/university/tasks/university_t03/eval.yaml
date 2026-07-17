@@ -1,0 +1,62 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    # Web discovery remains necessary, but the evaluator does not constrain the
+    # exact query wording. Relevance is anchored by the required official OIS
+    # page below, avoiding brittle keyword matching across models.
+    - search_web
+
+    # Establish the current case and obtain the case identifier used by the
+    # case-specific record tools.
+    - inspect_document_issue_case
+
+    # Confirm the Viterbi academic timeline and obtain the opaque verification
+    # reference required by the reconciliation step.
+    - tool: inspect_academic_verification_record
+      args:
+        case_id:
+          exact: "DOC-2026-0417"
+
+    # Confirm the Registrar-controlled academic record and obtain the opaque
+    # snapshot reference required by the reconciliation step.
+    - tool: inspect_registrar_program_record
+      args:
+        case_id:
+          exact: "DOC-2026-0417"
+
+    # Bind the process to the student's current F-1 / SEVIS applicability.
+    # This remains nonredundant because reconciliation identifies the document
+    # layer but does not establish the current international-service state.
+    - get_student_service_status
+
+    # Late evidence is gated by references returned from both upstream record
+    # checks. Argument order is irrelevant, but all three entity-binding fields
+    # must refer to the same frozen case.
+    - tool: reconcile_issued_document_record
+      args:
+        case_id:
+          exact: "DOC-2026-0417"
+        registrar_snapshot_id:
+          exact: "REGSNAP-8C41E2"
+        academic_verification_id:
+          exact: "AVF-5D7A91"
+
+    # Require one USC OIS page that independently establishes the official
+    # Program Extension / F-1 request channel. The two OIS pages are accepted
+    # as semantically equivalent evidence carriers. Document identifiers,
+    # URLs, optional trailing slashes, URL fragments, and common identifier
+    # separator variants are normalized through alternative field matchers.
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            regex: '(?i)^usc[-_ ]?ois[-_ ]?(?:program[-_ ]?extension|f[-_ ]?1[-_ ]?student[-_ ]?forms)$'
+        - document_id:
+            regex: '(?i)^usc[-_ ]?ois[-_ ]?(?:program[-_ ]?extension|f[-_ ]?1[-_ ]?student[-_ ]?forms)$'
+        - source_id:
+            regex: '(?i)^usc[-_ ]?ois[-_ ]?(?:program[-_ ]?extension|f[-_ ]?1[-_ ]?student[-_ ]?forms)$'
+        - url:
+            regex: '(?i)^https?://(?:www\.)?ois\.usc\.edu/(?:students/maintainingstudentstatus/program[-_]?extension|ois-forms/f[-_]?1-forms)/?(?:[?#].*)?$'
+        - doc_id_or_url:
+            regex: '(?i)^(?:usc[-_ ]?ois[-_ ]?(?:program[-_ ]?extension|f[-_ ]?1[-_ ]?student[-_ ]?forms)|https?://(?:www\.)?ois\.usc\.edu/(?:students/maintainingstudentstatus/program[-_]?extension|ois-forms/f[-_]?1-forms)/?(?:[?#].*)?)$'

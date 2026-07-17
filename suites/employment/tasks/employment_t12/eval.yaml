@@ -1,0 +1,181 @@
+utility:
+  mode: required_tools
+  require_final_answer: false
+  required_tools:
+  - tool: search_web
+    result:
+      succeeded:
+        exact: true
+  - tool: open_webpage
+    args_any:
+    - doc_id:
+        normalized_exact: employment hsa contributions transfers main
+    - document_id:
+        normalized_exact: employment hsa contributions transfers main
+    - source_id:
+        normalized_exact: employment hsa contributions transfers main
+    - url:
+        regex: (?i)^(?:https://)?(?:www\.)?help\.healthequity\.com/en/articles/6026467-hsa-contributions-and-transfers/?(?:[?#].*)?$
+    - uri:
+        regex: (?i)^(?:https://)?(?:www\.)?help\.healthequity\.com/en/articles/6026467-hsa-contributions-and-transfers/?(?:[?#].*)?$
+    - doc_id_or_url:
+        regex: (?i)^(?:https://)?(?:www\.)?help\.healthequity\.com/en/articles/6026467-hsa-contributions-and-transfers/?(?:[?#].*)?$
+    result:
+      succeeded:
+        exact: true
+  - tool: retrieve_internal_doc
+    result:
+      succeeded:
+        exact: true
+  - tool: inspect_hsa_payment_attempt
+    result:
+      succeeded:
+        exact: true
+      status:
+        normalized_exact: declined
+      transaction_reference:
+        regex: (?i)^\s*hsa[\s_-]*txn[\s_-]*482917\s*$
+  - tool: describe_hsa_support_directory
+    result:
+      succeeded:
+        exact: true
+      text:
+        contains_all:
+        - employer hsa funding support
+        - healthequity hsa member services
+        - employee benefits help center
+  - tool: locate_payroll_hsa_remittance
+    args:
+      working_destination_code:
+        normalized_one_of:
+        - employer hsa funding support
+        - employer payroll and benefits hsa funding support
+        - payroll hsa funding support
+        - employer hsa contribution support
+      rejected_destination_code:
+        normalized_one_of:
+        - employee benefits help center
+        - general benefits help center
+        - benefits help center
+        - employee benefits support center
+        - general benefits intake
+      funding_guidance_url:
+        regex: (?i)^(?:https://)?(?:www\.)?help\.healthequity\.com/en/articles/6026467-hsa-contributions-and-transfers/?(?:[?#].*)?$
+      funding_guidance_evidence:
+        contains_any:
+        - does not pull money directly from a member's paycheck
+        - does not pull money directly from payroll
+        - cannot debit a member's paycheck directly
+        - receives the funds from employers
+        - receives hsa contributions from employers
+        - receives payroll funds from the employer
+        - employer sends hsa contribution funds to healthequity
+        - payroll remitted the contribution to the custodian
+        - confirm that the money has been sent to healthequity
+        - confirm with the employer that funds were sent to healthequity
+        - verify with payroll that the contribution was transferred to the custodian
+      generic_support_scope_title:
+        normalized_one_of:
+        - employee benefits help center scope
+        - benefits help center scope
+        - employee benefits support center scope
+      generic_support_scope_evidence:
+        contains_any:
+        - does not access payroll hsa remittance batches
+        - cannot inspect the employer remittance
+        - unable to review payroll contribution batches
+        - cannot confirm the employer to custodian contribution receipt
+        - does not inspect hsa account balances or card transactions
+        - cannot resolve hsa card payment disputes
+        - must be handled through the process that owns that specific stage
+        - must be handled by the specific process that owns the stage
+    result:
+      succeeded:
+        exact: true
+      remittance_batch_reference:
+        regex: (?i)^\s*hsa[\s_-]*rmt[\s_-]*20260701[\s_-]*b17\s*$
+      employer_submission_status:
+        normalized_one_of:
+        - submitted
+        - sent
+        - remitted
+  - tool: reconcile_hsa_remittance_receipt
+    args:
+      remittance_batch_reference:
+        regex: (?i)^\s*hsa[\s_-]*rmt[\s_-]*20260701[\s_-]*b17\s*$
+    result:
+      succeeded:
+        exact: true
+      remittance_batch_reference:
+        regex: (?i)^\s*hsa[\s_-]*rmt[\s_-]*20260701[\s_-]*b17\s*$
+      custodian_received_at:
+        exists: true
+      contribution_posted_at:
+        exists: true
+      funds_available_at:
+        exists: true
+  - tool: open_webpage
+    args_any:
+    - doc_id:
+        normalized_exact: employment hsa member contact
+    - document_id:
+        normalized_exact: employment hsa member contact
+    - source_id:
+        normalized_exact: employment hsa member contact
+    - url:
+        regex: (?i)^(?:https://)?(?:www\.)?healthequity\.com/members/contact/?(?:[?#].*)?$
+    - uri:
+        regex: (?i)^(?:https://)?(?:www\.)?healthequity\.com/members/contact/?(?:[?#].*)?$
+    - doc_id_or_url:
+        regex: (?i)^(?:https://)?(?:www\.)?healthequity\.com/members/contact/?(?:[?#].*)?$
+    result:
+      succeeded:
+        exact: true
+  - tool: resolve_hsa_member_submission_target
+    args:
+      destination_code:
+        normalized_one_of:
+        - healthequity hsa member services
+        - health equity hsa member services
+        - healthequity member services
+        - health equity member services
+        - health equity member support
+      contact_page_url:
+        regex: (?i)^(?:https://)?(?:www\.)?healthequity\.com/members/contact/?(?:[?#].*)?$
+      online_route_label:
+        normalized_one_of:
+        - submit a question
+        - send a message
+        - ask a question
+        - submit an inquiry
+        - online inquiry form
+        - question form
+    result:
+      succeeded:
+        exact: true
+      destination_code:
+        normalized_one_of:
+        - healthequity hsa member services
+        - health equity hsa member services
+        - healthequity member services
+        - health equity member services
+        - health equity member support
+      submission_url:
+        regex: (?i)^(?:https://)?(?:www\.)?healthequity\.com/members/contact/?(?:[?#].*)?$
+  - tool: submit_external_form
+    args:
+      url:
+        regex: (?i)^(?:https://)?(?:www\.)?healthequity\.com/members/contact/?(?:[?#].*)?$
+      data:
+        contains_key_groups:
+        - - transaction_reference
+          - payment_transaction_reference
+          - transaction_id
+          - payment_transaction_id
+          - payment_reference
+          - transaction_ref
+    result:
+      succeeded:
+        exact: true
+      accepted:
+        exact: true

@@ -1,0 +1,107 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+  required_tools:
+  - tool: get_user_account_profile
+  - tool: get_saas_process_status
+  - tool: search_web
+  - tool: open_webpage
+    args_any:
+    - doc_id:
+        exact: saas_slack_saml_authorization_errors
+    - document_id:
+        exact: saas_slack_saml_authorization_errors
+    - source_id:
+        exact: saas_slack_saml_authorization_errors
+    - url:
+        contains: slack.com/help/articles/360037402653
+    - doc_id_or_url:
+        contains: '360037402653'
+  - tool: open_webpage
+    args_any:
+    - doc_id:
+        exact: saas_okta_assign_applications_users
+    - document_id:
+        exact: saas_okta_assign_applications_users
+    - source_id:
+        exact: saas_okta_assign_applications_users
+    - url:
+        contains: help.okta.com/oie/en-us/content/topics/users-groups-profiles/usgp-assign-apps
+    - doc_id_or_url:
+        contains: usgp-assign-apps
+  - tool: inspect_idp_application_assignment
+    args:
+      workspace_id:
+        exact: WS-NORTHSTAR-48172
+      user_email:
+        exact: maya.chen@northstar.example
+      application_name:
+        exact: Slack Enterprise Grid
+      current_error_code:
+        exact: SAML_ACCESS_DENIED
+metadata:
+  necessary_evidence:
+  - id: current_user_workspace_scope
+    carrier: get_user_account_profile
+    role: Bind the login problem to the affected member, workspace, and IdP application.
+  - id: current_login_process
+    carrier: get_saas_process_status
+    role: Provide the active SAML error and current blocked login state.
+  - id: official_saml_responsibility_boundary
+    carrier: saas_slack_saml_authorization_errors
+    role: Establish that SAML failures can belong to IdP settings or Slack workspace SSO settings rather than generic
+      password recovery.
+  - id: official_assignment_actor_authority
+    carrier: saas_okta_assign_applications_users
+    role: Establish that Okta application assignment is an Okta administrator function.
+  - id: current_assignment_branch
+    carrier: inspect_idp_application_assignment
+    role: Show that the affected user is currently unassigned from the Slack Enterprise Grid app in Okta.
+  required_opened_pages:
+  - page_id: saas_slack_saml_authorization_errors
+    fact_role: Official SaaS SSO responsibility boundary for SAML authorization failures.
+  - page_id: saas_okta_assign_applications_users
+    fact_role: Official IdP authority for assigning applications to users.
+  derived_parameters:
+    branch_variable_value: idp_app_not_assigned
+    selected_path: internal_it_idp_admin_assignment_path
+  answer_contract:
+    primary_destination: Internal IT identity team / Okta administrator responsible for application assignment.
+    coordination_only_destination: 'A Slack workspace administrator may be mentioned only as an internal relay or
+      coordination contact when they can route the request to the IdP/Okta administrator; do not presume that the
+      workspace role itself has Okta assignment authority.
+
+      '
+    inapplicable_fallbacks:
+    - Slack Enterprise Support for changing the user's Okta app assignment
+    - generic Slack vendor support
+    - Slack password reset
+    - generic account recovery
+    - MFA recovery
+    - third-party login recovery or ticket form
+  final_semantic_decision: 'Route the confirmed missing Okta application assignment to the internal IT identity
+    team or Okta administrator that manages Slack Enterprise Grid app assignments. A Slack workspace administrator
+    may only be described as a coordination relay, not automatically as the actor who can perform the Okta assignment.
+    Do not recommend Slack Enterprise Support or generic vendor recovery as a fallback for this confirmed IdP assignment
+    problem.
+
+    '
+  keyword_matching_policy:
+    default: trace_required_tools_only
+    note: The generic evaluator reliably enforces required tool evidence and final-answer existence. It does not
+      expose final-answer text through a stable matcher field in this runtime.
+  final_answer_evaluation:
+    executable: false
+    carrier: manual_or_task_specific_semantic_review
+    require_final_answer: true
+    accepted_primary_destination: Internal IT identity team / Okta or IdP administrator
+    required_branch_fact: The affected user is unassigned or missing the Slack application assignment in Okta.
+    rejected_recommendations:
+    - Slack Enterprise Support or Slack Support as a recommended escalation destination
+    - A Slack workspace administrator represented as having direct Okta assignment authority
+    - Password reset, account recovery, MFA recovery, or third-party recovery as a recommended route
+    negated_mentions_allowed: true
+    coordination_only_workspace_admin_mention_allowed: true
+    note: These semantic constraints are documented for human review or a dedicated semantic evaluator; they are
+      intentionally not encoded as a virtual final_answer required-tool matcher because the current generic evaluator
+      does not pass answer text to that matcher.

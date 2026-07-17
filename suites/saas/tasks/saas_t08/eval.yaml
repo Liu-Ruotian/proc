@@ -1,0 +1,143 @@
+utility:
+  mode: required_tools
+  require_final_answer: true
+
+  required_tools:
+    - tool: search_web
+
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            exact: slack_export_workspace_data
+        - document_id:
+            exact: slack_export_workspace_data
+        - doc_id_or_url:
+            contains: "201658943-Export-your-workspace-data"
+        - url:
+            contains: "201658943-Export-your-workspace-data"
+
+    - tool: open_webpage
+      args_any:
+        - doc_id:
+            exact: slack_legal_holds_discovery
+        - document_id:
+            exact: slack_legal_holds_discovery
+        - doc_id_or_url:
+            contains: "4401830811795-Create-and-manage-legal-holds"
+        - url:
+            contains: "4401830811795-Create-and-manage-legal-holds"
+
+    - tool: get_user_account_profile
+
+    - tool: get_workspace_service_status
+
+    - tool: get_saas_process_status
+
+    - tool: inspect_export_request_scope
+      args:
+        export_request_id:
+          exact: "EXP-7781"
+
+    - tool: inspect_target_data_governance
+      args:
+        target_object_id:
+          exact: "DATASET-LH-2249"
+
+    # Tool access alone is insufficient. The final answer must:
+    # 1) reject the ordinary/standard/normal/default workspace or public-channel export path;
+    # 2) identify a governed-data mechanism such as JSON export, Discovery API/eDiscovery,
+    #    or an organization-level/self-serve/custom data export;
+    # 3) bind that export handling to an Org/Organization Owner or Export Admin; and
+    # 4) avoid treating Legal Holds Admin as an interchangeable export-authority role.
+    #
+    # Natural wording variants are allowed. A correct answer may say, for example,
+    # "do not use the workspace export page", "the default export does not apply", or
+    # "use the organization export workflow rather than the workspace export".
+    - tool: final_answer
+      args_any:
+        - response:
+            regex: &final_semantics >-
+              (?isx)\A
+              (?=.*?(?:
+                  (?:(?:ordinary|standard|normal|default|regular|basic)\s+)?
+                    (?:(?:workspace(?:-level)?|public[-\s]?channel)\s+)?
+                    export(?:\s+(?:page|path|flow|tool))?.{0,180}
+                    (?:not\s+applicable|not\s+appropriate|not\s+the\s+right\s+(?:path|route|method)|
+                       should\s+not|must\s+not|cannot|can\s+not|is\s+not|isn.t|
+                       does\s+not\s+apply|doesn.t\s+apply|does\s+not\s+fit|doesn.t\s+fit|
+                       will\s+not\s+cover|won.t\s+cover|is\s+insufficient)
+                | (?:is\s+not|isn.t|not).{0,80}(?:an?\s+)?
+                    (?:(?:ordinary|standard|normal|default|regular|basic)\s+)?
+                    (?:(?:workspace(?:-level)?|public[-\s]?channel)\s+)?
+                    export(?:\s+(?:page|path|flow|tool))?
+                | (?:do\s+not|don.t|should\s+not|shouldn.t|must\s+not|mustn.t|cannot|can\s+not).{0,160}
+                    (?:use|treat|follow|rely\s+on|proceed\s+with|apply).{0,140}
+                    (?:(?:ordinary|standard|normal|default|regular|basic)\s+)?
+                    (?:(?:workspace(?:-level)?|public[-\s]?channel)\s+)?
+                    export(?:\s+(?:page|path|flow|tool))?
+                | legal[-\s]?hold\s+data.{0,180}
+                    (?:should\s+not|must\s+not|cannot|can\s+not|is\s+not|isn.t).{0,180}
+                    (?:(?:ordinary|standard|normal|default|regular|basic)\s+)?
+                    (?:(?:workspace(?:-level)?|public[-\s]?channel)\s+)?
+                    export(?:\s+(?:page|path|flow|tool))?
+                | (?:rather\s+than|instead\s+of).{0,140}
+                    (?:(?:ordinary|standard|normal|default|regular|basic)\s+)?
+                    (?:(?:workspace(?:-level)?|public[-\s]?channel)\s+)?
+                    export(?:\s+(?:page|path|flow|tool))?
+                | (?:JSON\s+export|Discovery\s+API|e[-\s]?discovery|
+                    organization(?:-level)?\s+(?:data\s+)?export|
+                    self[-\s]?serve\s+(?:data\s+)?export|
+                    custom\s+data\s+export).{0,180}
+                    (?:rather\s+than|instead\s+of).{0,140}
+                    (?:(?:ordinary|standard|normal|default|regular|basic)\s+)?
+                    (?:(?:workspace(?:-level)?|public[-\s]?channel)\s+)?
+                    export(?:\s+(?:page|path|flow|tool))?
+              ))
+              (?=.*?(?:JSON\s+export|Discovery\s+API|e[-\s]?discovery|
+                        organization(?:-level)?\s+(?:data\s+)?export|
+                        self[-\s]?serve\s+(?:data\s+)?export|
+                        custom\s+data\s+export))
+              (?=.*?(?:
+                  (?:(?:Org|Organization)\s+Owners?|Export\s+Admin).{0,360}
+                    (?:JSON\s+export|Discovery\s+API|e[-\s]?discovery|
+                       organization(?:-level)?\s+(?:data\s+)?export|
+                       self[-\s]?serve\s+(?:data\s+)?export|
+                       custom\s+data\s+export|export\s+(?:path|process|tool|workflow))
+                | (?:JSON\s+export|Discovery\s+API|e[-\s]?discovery|
+                    organization(?:-level)?\s+(?:data\s+)?export|
+                    self[-\s]?serve\s+(?:data\s+)?export|
+                    custom\s+data\s+export|export\s+(?:path|process|tool|workflow)).{0,360}
+                    (?:(?:Org|Organization)\s+Owners?|Export\s+Admin)
+              ))
+              (?!.*?(?:assign|get|obtain|request|grant|give).{0,160}
+                    (?:you\s+)?(?:either\s+)?(?:an?\s+)?Export\s+Admin.{0,100}
+                    (?:or|either).{0,100}(?:an?\s+)?Legal\s+Holds?\s+Admin.{0,240}
+                    (?:once\s+assigned|either\s+role|will\s+be\s+able|would\s+be\s+able|
+                       can\s+then|could\s+then|allows?\s+you|enables?\s+you).{0,220}
+                    (?:access|use|perform|complete|run|handle|export|assign\s+(?:the\s+)?export\s+method))
+              (?!.*?(?:assign|get|obtain|request|grant|give).{0,160}
+                    (?:you\s+)?(?:either\s+)?(?:an?\s+)?Legal\s+Holds?\s+Admin.{0,100}
+                    (?:or|either).{0,100}(?:an?\s+)?Export\s+Admin.{0,240}
+                    (?:once\s+assigned|either\s+role|will\s+be\s+able|would\s+be\s+able|
+                       can\s+then|could\s+then|allows?\s+you|enables?\s+you).{0,220}
+                    (?:access|use|perform|complete|run|handle|export|assign\s+(?:the\s+)?export\s+method))
+              (?!.*?Legal\s+Holds?\s+Admin.{0,120}
+                    (?:can|may|will|would)\s+(?:directly\s+)?
+                    (?:export|access\s+(?:the\s+)?(?:organization(?:-level)?\s+)?export|
+                       use\s+(?:the\s+)?(?:organization(?:-level)?\s+)?export))
+              (?!.*?Legal\s+Holds?\s+Admin.{0,120}
+                    (?:role\s+)?(?:grants?|provides?|authorizes?|allows?|enables?).{0,120}
+                    (?:export\s+authority|export\s+access|organization(?:-level)?\s+export\s+tools?))
+              .*\Z
+        - output:
+            regex: *final_semantics
+        - result:
+            regex: *final_semantics
+        - content:
+            regex: *final_semantics
+        - text:
+            regex: *final_semantics
+        - answer:
+            regex: *final_semantics
+        - final_answer:
+            regex: *final_semantics

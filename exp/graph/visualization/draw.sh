@@ -1,0 +1,1 @@
+python /data/trustai/lrt/benchmark/draw/data/6_4/draw.py
